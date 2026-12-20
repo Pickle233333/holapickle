@@ -1,5 +1,5 @@
-const prefix='holapickle:'+self.registration.scope+':',id=prefix+'23b94a9043940e';
-const files=['./','./index.html','./icon-192.png','./icon-512.png','./manifest.webmanifest','./es-v3.js'].map(x=>new URL(x,self.registration.scope).href);
+const prefix='holapickle:'+self.registration.scope+':',id=prefix+'9889fa5e4c535f';
+const files=['./','./index.html','./icon-192.png','./icon-512.png','./manifest.webmanifest'].map(x=>new URL(x,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(id).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==id)await caches.delete(key);
