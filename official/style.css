@@ -32,11 +32,10 @@ footer span,footer div{display:flex;align-items:center;gap:9px}
 .tools svg{width:18px}
 .planet,#star{position:absolute;left:50%;top:48%;width:var(--size);height:var(--size);transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:manipulation}
 .planet{--size:clamp(56px,calc(var(--unit)*var(--s)),136px)}
-.planet canvas{position:absolute;left:50%;top:50%;width:105%;transform:translate(-50%,-50%);pointer-events:none;transition:scale .4s cubic-bezier(.18,.94,.28,1.4);transform-origin:0 0}
-.planet.rings canvas{width:202%}
+
 .label{position:absolute;display:block;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1.45;font-size:clamp(16px,1.25vw,21px);font-weight:650;letter-spacing:.045em;padding:12px 8px 7px;text-shadow:0 0 6px var(--paper),0 0 5px var(--paper),0 0 8px var(--paper)}
 .label small{display:block;font:italic 16px/1.35 Georgia,"Times New Roman",serif;letter-spacing:.025em;margin-top:2px;color:var(--muted)}
-@media(hover:hover){.planet:hover canvas,.planet:focus-visible canvas{scale:1.12}.planet:hover small{color:var(--ink)}}
+@media(hover:hover){.planet:hover small{color:var(--ink)}}
 #star{--size:clamp(78px,calc(8.25 * var(--unit)),140px);z-index:1}
 .sun{position:absolute;inset:0;border-radius:100%;display:grid;place-items:center;color:#261b00;background:radial-gradient(ellipse at 39% 31%,#ffdf56,#ffc310 57%,#ffb500 82%);box-shadow:0 0 22px #ffc21578,0 0 65px 20px #ffcd2345,0 0 100px 35px #ffc40014,inset 0 0 3px #fff6a8;transition:transform .4s}
 .sun:before,.sun:after{position:absolute;content:"";border-radius:inherit;border:1px solid #ffbf006a;inset:-11%;pointer-events:none}
@@ -109,12 +108,11 @@ footer{font-size:13px}
 .get #panel .note{margin-top:10px}
 }
 .planet{--size:clamp(44px,calc(var(--unit)*3.6),64px)}
-.planet canvas{width:calc(var(--s) * 12%);pointer-events:none}
-.planet.rings canvas{width:148%}
+
 .planet .label{font-size:clamp(14px,1vw,16px);font-weight:500;padding:2px 5px 7px;letter-spacing:.055em;color:var(--ink)}
 .planet small{display:none}
-.label,.label small{background:transparent;box-shadow:none;border:none;text-shadow:0 0 1px var(--paper),0 0 3px var(--paper),0 0 5px var(--paper)}
-.planet,#star{appearance:none;box-shadow:none;background:transparent;border:none}
+.label,.label small{background:none;box-shadow:none;border:none;text-shadow:0 0 1.5px var(--paper),0 0 2px var(--paper)}
+.planet,#star{-webkit-appearance:none;appearance:none;box-shadow:none;background:transparent;border:none}
 #star{--size:clamp(60px,calc(6.1 * var(--unit)),100px)}
 #star .label{font-size:clamp(17px,1.36vw,22px);padding-top:21px}
 main{-webkit-touch-callout:none;-webkit-user-select:none}
@@ -122,18 +120,23 @@ main{-webkit-touch-callout:none;-webkit-user-select:none}
 .folding *{transition:none!important}
 .folding .sun:after,.folding .sun:before{opacity:0;animation:none}
 .folding #star:hover .sun{transform:none}
-.folding .planet:hover canvas{scale:1}
 .folding .circle{backdrop-filter:none}
 @media(max-aspect-ratio:4/5){
  .planet{--size:clamp(44px,6vw,52px)}
- .planet canvas{width:calc(var(--s) * 9%)}
- .planet.rings canvas{width:120%}
+
  .planet .label{padding-top:0}
  #star{--size:clamp(48px,13.7vw,76px)}
  #star .label{font-size:16px;padding-top:16px}
 }
-@media(max-height:580px){#star{--size:44px}#star .label{font-size:15px;padding-top:13px}.planet canvas{scale:.8}}
+@media(max-height:580px){#star{--size:44px}#star .label{font-size:15px;padding-top:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-new(root){animation:none!important;transition:none!important}}
 
-.planet canvas,.planet.rings canvas{width:clamp(94px,10vw,160px)}.planet .label{top:calc(50% + 15px);font-size:14px}.planet:hover canvas{scale:1.12}
+/* The hit areas carry just the glyphs. All six lights belong to the sky. */
+#system .planet{transform:none;margin:calc(var(--size) * -.5) 0 0 calc(var(--size) * -.5)}
+.planet .label{top:calc(50% + 15px);font-size:14px}
 @media(max-width:600px){.planet .label{top:calc(50% + 12px)}}
+#star .sun{background:none;box-shadow:none}
+#star .sun::before,#star .sun::after{content:none}
+#star svg{color:#241c00;filter:drop-shadow(0 0 1px #ffcc36)}
+main .circle,main .circle:hover{background:transparent;box-shadow:none;backdrop-filter:none;border-radius:50%;border-color:var(--line);appearance:none}
+main .circle svg{filter:drop-shadow(0 0 1px var(--paper))}

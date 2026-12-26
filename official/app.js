@@ -11,9 +11,11 @@ const features=[
 ];
 const planets=features.map(([id,title,es,kind,size],i)=>{
  const node=document.createElement('button');node.className='planet '+kind;node.style.setProperty('--s',size);
- node.innerHTML='<canvas aria-hidden="true"></canvas><span class="label">'+title+'<small lang="es">'+es+'</small></span>';
+ node.innerHTML='<span class="label">'+title+'<small lang="es">'+es+'</small></span>';
  node.setAttribute('aria-haspopup','dialog');node.onclick=()=>show(i);$('#system').append(node);
- engrave(node.firstChild,i);return node
+ node.onpointerenter=()=>{node.hot=true;render()};
+ node.onpointerleave=()=>{node.hot=false;render()};
+ return node
 });
 function show(index){
  const get=index===undefined;
@@ -113,7 +115,7 @@ function resize(){
   const x=places?places[i][0]*width:cx+positions[i][0]*rx;
   const y=places?places[i][1]*height:cy+positions[i][1]*ry;
   const z=[-.165,.13,.19,-.125,.11][i],k=1-.21*z;
-  return {x,y,r:node.offsetWidth*.39,l:node.lastChild.offsetWidth*.52,node,
+  return {x,y,r:node.offsetWidth*.39,l:node.lastChild.offsetWidth*.52,node,light:makeLight(i),
    anchor:{x:(x-cx)*k/(width*.57),y:(y-cy)*k/(height*.575),z,phase:i*1.8}}
  });
  layout.push({x:cx,y:cy,r:$('#star').offsetWidth*.75,l:$('#star .label').offsetWidth*.53});
@@ -154,20 +156,21 @@ function render(){
   if(anchor)return;
   const weight=fold?swirl(p,X,Y):1;
   if(!weight||X<0||X>width||Y<0||Y>height)return 0;
-  let f=clamp((Math.min(Y,height-Y)-Math.min(64,height*.08))/(height*.1),0,1)*clamp(Math.min(X,width-X)/(width*.12),.06,1);
-  // Keep dust continuous behind the lettering. Only dim bright stars
-  // and links near each caption, with a smooth elliptical falloff.
-  if(p.glint!==undefined&&!fold)for(const q of layout){
-   const core=q===layout[5],dx=X-q.x,dy=Y-q.y;
-   const u=dx/(q.l+16),v=(dy-(core?q.r+31:24))/(core?53:26);
-   const d=u*u+v*v;
-   if(d<1)f*=.05+.95*ease(d);
-   const r=core?q.r*1.4:22,s=(dx*dx+dy*dy)/(r*r);
-   if(s<1)f*=ease(s)
-  }
+  // Only the viewport edge fades. Controls never mask a star or its links.
+  const f=clamp(Math.min(Y,height-Y)/(height*.17),.12,1)*clamp(Math.min(X,width-X)/(width*.12),.12,1);
   return f*weight
  }
  positionFeatures(project);
+ // Paint light first, then let every visible particle pass over it.
+ const diameter=clamp(width*.1,94,160);
+ for(const q of layout){
+  if(!q.light)continue;
+  const pose=fold&&q.node.pose;
+  const scale=pose?pose.scale:q.node.hot?1.11:1;
+  q.light(g,pose?pose.x:q.x,pose?pose.y:q.y,diameter*scale,pose?pose.angle:0)
+ }
+ const coreRadius=layout[5].r/1.5*(fold?.sunSize??1);
+ paintSun(g,cx,cy,coreRadius,t,!!fold);
  const side=ease((.76-Math.abs(m.m33))/.66);
  if(side>.005){
   g.save();g.translate(cx,cy);g.scale(w,h);g.rotate(Math.atan2(m.m31,-m.m32)+t*.004);
@@ -187,7 +190,7 @@ function render(){
  for(const p of dots){
   const f=project(p);if(!f)continue;
   g.globalAlpha=f*(.4+.18*Math.sin(t*.92+p.phase));const r=p.r*(mobile?.85:1.19);
-  g.fillRect(p.X-r*.5,p.Y-r*.5,r*1.32,r*1.32);
+  g.beginPath();g.arc(p.X,p.Y,r*.7,0,Math.PI*2);g.fill();
   if(fold&&p.streak>.08){
    const sweep=.086*p.streak;
    g.globalAlpha*=.7;g.lineWidth=r*.72;g.beginPath();g.moveTo(p.X,p.Y);
@@ -216,6 +219,9 @@ function render(){
    g.quadraticCurveTo(x,y,x,y-s*1.26);g.quadraticCurveTo(x,y,x+s,y);g.quadraticCurveTo(x,y,x,y+s*1.26);g.quadraticCurveTo(x,y,x-s,y);g.fill()
   }
  }
+ // A translucent circular lens keeps the icon legible in the dense side view.
+ g.globalAlpha=night?.46:.68;g.fillStyle='#ffcb30';
+ g.beginPath();g.arc(cx,cy,coreRadius,0,Math.PI*2);g.fill();
  g.globalAlpha=1;effects()
 }
 const pointers=new Map();
@@ -286,6 +292,7 @@ function beginFold(){
 function finishFold(){
  if(!fold)return;
  for(const {el} of fold.pieces)for(const k of ['translate','rotate','scale','opacity'])el.style.removeProperty(k);
+ for(const el of planets)el.pose=null;
  sun.style.removeProperty('scale');mark.style.removeProperty('opacity');root.classList.remove('folding');fold=null
 }
 function updateFold(now){
@@ -304,12 +311,14 @@ function updateFold(now){
   const s=Math.sin(turn),c=Math.cos(turn),k=(1-m)/(1+.4*Math.abs(s));
   const u=(x*c-y*s*width/height)*k,v=(x*s*height/width+y*c)*k;
   const flat=f.full&&f.release?1-ease(f.age/580):0;
+  if(el.classList.contains('planet'))el.pose={x:cx+u*(1+flat*.45),y:cy+v*(1-flat*.83),angle:turn*.39,scale:1-m};
   el.style.translate=(u*(1+flat*.45)-x)+'px '+(v*(1-flat*.83)-y)+'px';
   el.style.rotate=turn*.39+'rad';el.style.scale=String(Math.max(.001,1-m));
   el.style.opacity=String(clamp(3*(1-m),0,1))
  }
  const focus=ease(f.progress*2)*(f.release?1-ease(f.age/680):1);
- sun.style.scale=String(1-.58*focus+.05*focus*Math.sin(now/161));
+ f.sunSize=1-.58*focus+.05*focus*Math.sin(now/161);
+ sun.style.scale=String(f.sunSize);
  mark.style.opacity=String(clamp(1-3*focus,0,1))
 }
 function releaseFold(){
