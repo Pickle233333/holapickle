@@ -113,6 +113,8 @@ footer{font-size:13px}
 .planet.rings canvas{width:148%}
 .planet .label{font-size:clamp(14px,1vw,16px);font-weight:500;padding:2px 5px 7px;letter-spacing:.055em;color:var(--ink)}
 .planet small{display:none}
+.label,.label small{background:transparent;box-shadow:none;border:none;text-shadow:0 0 1px var(--paper),0 0 3px var(--paper),0 0 5px var(--paper)}
+.planet,#star{appearance:none;box-shadow:none;background:transparent;border:none}
 #star{--size:clamp(60px,calc(6.1 * var(--unit)),100px)}
 #star .label{font-size:clamp(17px,1.36vw,22px);padding-top:21px}
 main{-webkit-touch-callout:none;-webkit-user-select:none}

@@ -155,10 +155,15 @@ function render(){
   const weight=fold?swirl(p,X,Y):1;
   if(!weight||X<0||X>width||Y<0||Y>height)return 0;
   let f=clamp((Math.min(Y,height-Y)-Math.min(64,height*.08))/(height*.1),0,1)*clamp(Math.min(X,width-X)/(width*.12),.06,1);
-  for(const q of layout){
-   const dx=Math.abs(X-q.x),dy=Y-q.y;
-   if(dx<q.r+8&&Math.abs(dy)<q.r+6)return 0;
-   if(dx<q.l+6&&dy>q.r-6&&dy<q.r+(q.x===cx?66:30))return 0
+  // Keep dust continuous behind the lettering. Only dim bright stars
+  // and links near each caption, with a smooth elliptical falloff.
+  if(p.glint!==undefined&&!fold)for(const q of layout){
+   const core=q===layout[5],dx=X-q.x,dy=Y-q.y;
+   const u=dx/(q.l+16),v=(dy-(core?q.r+31:24))/(core?53:26);
+   const d=u*u+v*v;
+   if(d<1)f*=.05+.95*ease(d);
+   const r=core?q.r*1.4:22,s=(dx*dx+dy*dy)/(r*r);
+   if(s<1)f*=ease(s)
   }
   return f*weight
  }
@@ -175,7 +180,7 @@ function render(){
   for(const p of cloud){
    const f=project(p);if(!f)continue;
    const r=p.r*(mobile?.86:1.18);
-   g.globalAlpha=side*f*(night?.57:.48);g.fillRect(p.X,p.Y,r,r)
+   g.globalAlpha=side*f*(night?.57:.48);g.beginPath();g.arc(p.X,p.Y,r*.55,0,Math.PI*2);g.fill()
   }
  }
  g.fillStyle=g.strokeStyle=ink;
