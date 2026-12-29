@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement,sections=all('main section'),cards=all('.copy'),topLinks=all('#chapters a')
 const star=$('#stars'),dust=$('#dust'),scene=$('.universe'),earth=$('#earth'),sat=$('#saturn'),ice=$('#ice'),cloud=$('#cloud'),galaxy=$('#galaxy'),satellite=$('#satellite'),sun=$('#sunrise')
 const track=$('.track'),counter=$('.counter'),index=counter.querySelector('b'),jump=$('#explore'),browse=$('#browse'),bar=$('header')
-const plane=$('#plane'),streaks=$('#streaks')
+const scrim=$('.shade'),plane=$('#plane'),streaks=$('#streaks')
 const scraps=['#ff5648','#ffb51c','#17b999','#6c70ff','#fc579f','#299eea','#ad65ed']
 // Only the small strips animate at rest. The camera updates on scroll and resize.
 for(let i=0;i<29;i++){
@@ -101,20 +101,23 @@ function paint(){
  chapter(n);counter.style.setProperty('--pos',((actual+1)/6).toFixed(3))
  for(let i=0;i<6;i++){
   const diff=actual-i,el=cards[i]
-  const op=still?1:1-ease((Math.abs(diff)-.22)/.48)
-  if(!box(el,op))continue
-  const anchored=!i||mobile
-  const offset=still?0:(i?.43:.31)*diff*step
-  el.style.transform='translate3d(0,calc('+(anchored?'-50%':'0px')+' + '+offset.toFixed(2)+'px),0) scale('+(still?1:1-diff*.115).toFixed(4)+')'
-  el.inert=n!==i
+  const active=i===n
+  if(el.inert===active)el.inert=!active
+  if(!active&&Math.abs(diff)>1.08)continue
+  const offset=diff*(step-(still?0:Math.min(56,step*.065)))
+  const anchor=!i||mobile?'-50%':'0px'
+  el.style.transform='translate3d(0,calc('+anchor+' + '+offset.toFixed(2)+'px),0) scale('+(still?1:1-diff*.055).toFixed(4)+')'
  }
  const center=mobile?.5:.725,ay=mobile?.304:.51,R=Math.min(W,H*1.42)
  const v=ease(p),leaving=ease(p-1),fade=1-ease((p-.02)/.64)
  // One continuous camera move from the planetary limb to the whole globe.
  const start=Math.max(1.49*W,1.54*H)
- const radius=mix(start,R*(mobile?.768:.46),v)*mix(1,.085,leaving)
+ const cut=1-Math.abs(actual-n)*2
+ scrim.style.opacity=String(still?0:(mobile&&actual>=1?.15:.57)*(1-ease(cut*1.95)))
+ const pull=mobile?ease((p-.27)*1.53):v
+ const radius=mix(start,R*(mobile?.768:.46),pull)*mix(1,.085,leaving)
  const X=W*mix(.5,center,v)-W*(mobile?0:.18)*leaving
- const Y=mix(.686*H+radius/2.18,H*ay,v)-H*.14*leaving
+ const Y=mix(.686*H+radius/2.18,H*ay,pull)-H*.14*leaving
  space(earth,X,Y,radius,-22*v-27*leaving,1-ease((p-1.25)/.59))
  if(box(plane,1-ease((p-.55)/.51))){
   plane.style.transform='translate3d('+(W*((mobile?.185:.209)+v*.21))+'px,'+(H*(.552-v*.33))+'px,0) rotate('+(-14*v)+'deg) scale('+(1-v*.62)+')'
@@ -123,14 +126,14 @@ function paint(){
  $('#ambient').style.opacity=String(.93*(1-v))
  const k=ease((p-1.05)/.91),q=ease(p-2)
  const sw=R*(mobile?1.12:.722)*mix(1.8,1,k)*(1-.94*q)
- space(sat,W*(mix(-.53,mobile?.52:.257,k)+.22*q),H*(mix(.87,ay,k)-q*.16),sw,-23+4*k+13*q,ease((p-1.09)/.66)*(1-ease((p-2.29)/.53)))
+ space(sat,W*(mix(-.53,mobile?.52:.257,k)+.22*q),H*(mix(mobile?.51:.87,ay,k)-q*.16),sw,-23+4*k+13*q,ease((p-1.09)/.66)*(1-ease((p-2.29)/.53)))
  const v3=ease((p-2.04)/.94),q3=ease(p-3)
  space(ice,W*(mix(1.49,center,v3)-.28*q3),H*(mix(.05,ay,v3)+.18*q3),R*(mobile?.76:.47)*mix(2.55,1,v3)*(1-q3*.95),15*v3-26,.985*ease((p-2.06)/.65)*(1-ease((p-3.21)/.56)))
  const v4=ease((p-3.04)/.96),q4=ease(p-4)
  const m=mobile?1.67:1
- space(cloud,mix(.48,mobile?.44:.213,v4)*W+(1-v4)*W*.19,H*mix(.295,ay,v4),m*W*mix(2.2,mobile?.87:.744,v4)*(1-q4*.76),-19+v4*33-q4*16,.9*ease((p-3.02)/.82)*(1-ease((p-4.04)/.76)))
+ space(cloud,mix(.48,mobile?.44:.213,v4)*W+(1-v4)*W*.19,H*mix(mobile?.187:.295,ay,v4),m*W*mix(2.2,mobile?.87:.744,v4)*(1-q4*.76),-19+v4*33-q4*16,.9*ease((p-3.02)/.82)*(1-ease((p-4.04)/.76)))
  const v5=ease((p-4.04)/.96)
- space(galaxy,W*mix(1.12,center,v5),H*mix(.49,ay,v5),mix(1.66*W,R*(mobile?.99:.6),v5),-65+v5*39,ease((p-4.06)/.79))
+ space(galaxy,W*mix(1.12,center,v5),H*mix(mobile?.265:.49,ay,v5),mix(1.66*W,R*(mobile?.99:.6),v5),-65+v5*39,ease((p-4.06)/.79))
  space(satellite,W*(mix(mobile?.826:.803,mobile?.157:.498,v)+.12*leaving),H*(mix(mobile?.137:.208,mobile?.29:.27,v)+leaving*.115),unit*(.086+v*.014),4+p*23,1-ease((p-1.23)/.53))
  star.style.transform='scale('+(1.18-p*.033)+') translate3d('+(p*.24)+'%,'+(p*.11)+'%,0)'
  dust.style.transform='translate3d('+(-1.5+Math.sin(p*3)*3)+'%,'+(1.7*Math.cos(p*4))+'%,0) scale('+(1.6-p*.096)+')'
