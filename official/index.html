@@ -1,47 +1,112 @@
 <!doctype html>
-<html lang="zh-Hant-HK">
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<title>HolaPickle · 西班牙語學習 | Android 版下載</title>
-<meta name="description" content="跟 HolaPickle 學西班牙語，從單詞和例句開始，練習聽寫、複習釋義，在星空字典中重遇學過的詞。現提供 Android 版。">
+<meta name="theme-color" content="#040810">
+<title>HolaPickle · 西班牙語學習｜Android 版下載</title>
+<meta name="description" content="從一聲 hola 開始，跟著 HolaPickle 學西班牙語。每天練習新詞、釋義、聽寫和動詞變位，隨時離線查詞。免費下載 Android 版。">
+<meta property="og:title" content="HolaPickle · 把單詞連成星空。">
+<meta property="og:description" content="跟著 HolaPickle 學西班牙語。三次推送、釋義溫習、聽寫、動詞變位與離線字典。">
+<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg">
+<meta property="og:url" content="https://pickle233333.github.io/holapickle/official/">
 <link rel="icon" href="assets/sun.svg">
-<link rel="stylesheet" href="style.css?v=starlight3">
-<script>try{if(localStorage.hpNight==='1')document.documentElement.classList.add('night')}catch{}</script>
-<script src="planets.js?v=starlight3" defer></script>
-<script src="release.js" defer></script>
-<script src="blast.js" defer></script>
-<script src="app.js?v=starlight3" defer></script>
+<link rel="preload" href="assets/azul.webp" as="image">
+<link rel="stylesheet" href="journey.css?v=1285">
+<script>try{if(localStorage.getItem('hpDawn')==='1')document.documentElement.classList.add('dawn')}catch{}</script>
+<script src="journey.js?v=1285" defer></script>
 </head>
 <body>
-<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13.2A9.2 9.2 0 0 1 10.8 3a9.2 9.2 0 1 0 10.2 10.2Z"/></symbol>
-<symbol id="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4"/></symbol>
-<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
-<symbol id="android" viewBox="0 0 24 24"><path d="m5 4 2.35 4M19 4l-2.35 4"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 18a11 11 0 0 1 22 0ZM6.3 13a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0Zm9.1 0a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0Z"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3"/></symbol>
-<symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
-<symbol id="reset" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
-<symbol id="hand" viewBox="0 0 24 24"><path d="M8 12V4a1.5 1.5 0 0 1 3 0v6-2a1.5 1.5 0 0 1 3 0v3-2a1.5 1.5 0 0 1 3 0v3-1a1.5 1.5 0 1 1 3 0v4q0 7-6 7H12q-3 0-5-3l-4-6q1-2.5 3-.8l2 2z"/></symbol>
-</defs></svg>
-<main aria-label="HolaPickle 功能星圖">
-<canvas id="sky" aria-hidden="true"></canvas>
-<header><h1><img src="assets/logo.svg" alt="HolaPickle"><span>西班牙語學習</span></h1>
-<button class="circle" id="theme" aria-label="切換至深色模式"><svg><use href="#moon"/></svg></button></header>
-<div id="system">
-<button id="star" aria-haspopup="dialog" aria-label="下載 HolaPickle Android 版">
-<span class="sun"><svg><use href="#download"/></svg></span>
-<span class="label">下載 HolaPickle<small>Android · v10.7</small></span>
-</button>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="2.5"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></symbol>
+</svg>
+<div class="universe" aria-hidden="true">
+ <div id="ambient"></div>
+ <div id="stars"></div>
+ <div id="cloud" class="astro"><img src="assets/veil.webp" alt=""></div>
+ <div id="galaxy" class="astro"><img src="assets/galaxy.webp" alt=""></div>
+ <div id="ice" class="astro"><img src="assets/hielo.webp" alt=""></div>
+ <div id="saturn" class="astro"><img class="ring" src="assets/rings.webp" alt=""><img class="globe" src="assets/ambar.webp" alt=""><img class="ring over" src="assets/rings.webp" alt=""></div>
+ <div id="sunrise"></div>
+ <div id="earth" class="astro"><img src="assets/azul.webp" fetchpriority="high" alt=""></div>
+ <div id="satellite" class="astro"><img src="assets/luna.webp" alt=""></div>
+ <div id="dust"></div>
+ <div class="shade"></div>
+ <div id="streaks"></div>
+ <div id="plane"><img src="assets/plane.webp" alt=""></div>
 </div>
-<footer><span class="platform"><svg><use href="#android"/></svg>僅限 Android<span>暫無 iOS 版本</span></span>
-<span class="tip"><svg><use href="#hand"/></svg>點選恆星<span>長按聚星，放手爆開</span></span>
-<div class="tools"><button class="circle" id="motion" aria-label="暫停星空"><svg><use href="#pause"/></svg></button><button class="circle" id="home" aria-label="重設星空視角"><svg><use href="#reset"/></svg></button></div>
-</footer>
+<canvas id="burst" aria-hidden="true" hidden></canvas>
+<header>
+ <a class="logo" href="#home"><img src="assets/logo.svg" alt="HolaPickle"></a>
+ <nav aria-label="功能導覽" id="chapters">
+ <a href="#study">單詞推送</a><a href="#review">釋義溫習</a><a href="#listen">聽寫練習</a><a href="#verb">動詞變位</a><a href="#sky">星空字典</a>
+ </nav>
+ <div class="settings">
+  <button id="theme" aria-label="切換至明亮模式"><svg><use href="#day"/></svg></button>
+  <button id="browse" aria-label="功能導覽" aria-controls="chapters" aria-expanded="false"><svg><use href="#menu"/></svg></button>
+ </div>
+</header>
+<main>
+ <section id="home">
+  <div class="copy intro">
+   <p class="overline" lang="es">Aprende español</p>
+   <h1>把單詞連成星空。</h1>
+   <p class="desc">從一聲 <i lang="es">hola</i> 開始，跟著 HolaPickle 學西班牙語。</p>
+   <a class="get" href="https://github.com/Pickle233333/holapickle/releases/download/v10.28.4/HolaPickle-10.28.4.apk"><svg><use href="#download"/></svg>下載 Android 版</a>
+   <p class="note">v10.28.4 <span>·</span> Android 8.0+ <span>·</span> 暫無 iOS 版</p>
+  </div>
+ </section>
+ <section id="study">
+  <div class="copy left">
+   <p class="overline" lang="es">01 &nbsp; / &nbsp; Vocabulario</p><h2>單詞推送</h2>
+   <p class="desc">第一次，聽一聽 <i lang="es">casa</i>。第二次，從例句想起它的意思。第三次，藏起提示，看看你還記不記得。</p>
+   <button class="peek" aria-haspopup="dialog">查看單詞卡</button>
+  </div>
+ </section>
+ <section id="review">
+  <div class="copy right">
+   <p class="overline" lang="es">02 &nbsp; / &nbsp; Repaso</p><h2>釋義溫習</h2>
+   <p class="desc">每天先見到該溫習的詞。看西語，選出正確的意思。選錯了，稍後再試一次，答對才算完成。</p>
+   <button class="peek" aria-haspopup="dialog">查看溫習題</button>
+  </div>
+ </section>
+ <section id="listen">
+  <div class="copy left">
+   <p class="overline" lang="es">03 &nbsp; / &nbsp; Dictado</p><h2>聽寫練習</h2>
+   <p class="desc">閉上眼，聽一句 <i lang="es">buenos días</i>。先聽、先看中文，或先看西語，按自己的節奏練習。輕點進度上的圓點，就能重聽。</p>
+   <button class="peek" aria-haspopup="dialog">查看聽寫模式</button>
+  </div>
+ </section>
+ <section id="verb">
+  <div class="copy right">
+   <p class="overline" lang="es">04 &nbsp; / &nbsp; Verbos</p><h2>動詞變位</h2>
+   <p class="desc"><i lang="es">Viajo</i> 是「我旅行」，<i lang="es">viajé</i> 是「我去旅行了」。把兩種時態並排，逐個人稱聽一遍，留意詞尾和重音的變化。</p>
+   <button class="peek" aria-haspopup="dialog">查看變位表</button>
+  </div>
+ </section>
+ <section id="sky">
+  <div class="copy left">
+   <p class="overline" lang="es">05 &nbsp; / &nbsp; Diccionario</p><h2>星空字典</h2>
+   <p class="desc">讀例句時，輕點不懂的西語單詞，就能查看詞條。也可以輸入中文、西語或變位查詞，沒有網絡也能用。</p>
+   <button class="peek" aria-haspopup="dialog">查看字典</button>
+  </div>
+ </section>
 </main>
-<dialog aria-labelledby="heading">
-<button id="close" class="circle" aria-label="關閉" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-<div id="panel"></div>
+<nav class="track" aria-label="章節位置"></nav>
+<footer>
+ <span class="counter" aria-hidden="true"><b>00</b><span></span>05</span>
+ <a id="explore" href="#study"><span>向下探索</span><svg><use href="#up"/></svg></a>
+ <button id="motion" aria-label="暫停動態效果"><svg><use href="#pause"/></svg></button>
+</footer>
+<dialog aria-labelledby="title"><button id="cross" aria-label="關閉"><svg><use href="#close"/></svg></button>
+<div class="example"><img alt=""><div><p class="overline" lang="es"></p><h2 id="title"></h2><p class="desc"></p><a href="#home" id="return">回到下載頁 <svg><use href="#up"/></svg></a></div></div>
 </dialog>
-</body></html>
+</body>
+</html>
