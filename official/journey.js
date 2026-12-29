@@ -186,15 +186,21 @@ function sparkle(x,y,r,a){
  sky.quadraticCurveTo(x-r*.073,y-r*.115,x,y-r)
  sky.fill()
 }
-function sun(x,y,r,alpha){
+function sun(x,y,r){
+ // Keep linework and the closest debris out of the sun's glow.
+ const falloff=sky.createRadialGradient(x,y,r,x,y,r*3.86)
+ falloff.addColorStop(0,air);falloff.addColorStop(.25,air)
+ falloff.addColorStop(1,light?'#ffffff00':'#09090a00')
+ sky.globalAlpha=1;sky.fillStyle=falloff
+ sky.fillRect(x-r*4,y-r*4,r*8,r*8)
  const halo=sky.createRadialGradient(x,y,r*.36,x,y,r*4.25)
  halo.addColorStop(0,light?'#ffcd3299':'#ffb4257a')
  halo.addColorStop(.28,light?'#ffcc3656':'#ffba253c')
  halo.addColorStop(.66,'#ffc11a16');halo.addColorStop(1,'#ffc11a00')
- sky.globalAlpha=alpha;sky.fillStyle=halo
+ sky.fillStyle=halo
  sky.fillRect(x-r*4.3,y-r*4.3,r*8.6,r*8.6)
  sky.fillStyle=light?'#ffbe00':'#ffcb31'
- dot(x,y,r,alpha)
+ sky.beginPath();sky.arc(x,y,r,0,TAU);sky.fill()
  sky.fillStyle=tone
 }
 function constellation(group,x,y,size,angle,alpha){
@@ -219,27 +225,132 @@ function constellation(group,x,y,size,angle,alpha){
  }
 }
 
-// Distance along the route also defines apparent size. The previous sun
-// stays in sight as a pinpoint at the edge of the new system.
-function sunRadius(){return Math.min(mobile?W*.026:H*.0178,22)}
+// The origin follows one uninterrupted retreat, even when the nearest
+// planet changes. Keep a visible angular diameter at the far end.
+function solarOrigin(p){
+ const radius=Math.min(mobile?W*.026:H*.0178,22)
+ const distance=1+.51*p
+ const floor=Math.min(radius*.49,mobile?3.3:4.35)
+ const x=.5-.38*(1-Math.exp(-.81*p))
+ const y=.306-(mobile ? .117:.104)*(1-Math.exp(-.91*p))
+ return {x:W*x,y:H*y,r:floor+(radius-floor)/distance,s:.025+.975/(1+8*p*p),q:-p}
+}
 function project(i,p){
  const q=i-p,s=1/(1+11*q*q),shift=q/Math.sqrt(.245+q*q)
  const side=i%2?1:-1
- const fx=(mobile||!i) ? .50 : .50+side*.217
- const fy=!i ? .306 : mobile ? .322 : .487
- const farY=!i ? .242 : i%2 ? .244 : mobile ? .493 : .727
- const drift=.481*shift*(i&&!mobile?1-.68*s:1)
+ const fx=mobile ? .50 : .50+side*.217
+ const fy=mobile ? .322 : .487
+ const farY=mobile?(i%2 ? .36:.485):(i%2 ? .31:.727)
+ const drift=.481*shift*(mobile?1:1-.68*s)
  return {x:W*(.5+(fx-.5)*Math.sqrt(s)+drift),y:H*mix(farY,fy,s),s,q}
 }
-function system(i,p,star){
- const {x,y,s,q}=star,fade=1-ease((Math.abs(q)-.64)/.79)
+// Small monochrome globes. Bake the surface and shadows once. The sun
+// lights the left limb in the texture; the projection aims it back at home.
+const worlds=[null,
+ {scale:.89,phase:.43,relief:.86},
+ {scale:1.06,phase:.25,relief:.94},
+ {scale:.98,phase:-.65,relief:1},
+ {scale:1.09,phase:.57,relief:.88},
+ {scale:.97,phase:-.21,relief:.96}
+]
+function surface(i){
+ const map=document.createElement('canvas'),size=384
+ map.width=map.height=size
+ const ctx=map.getContext('2d')
+ const {phase,relief}=worlds[i],horizontal=Math.sqrt(1-phase*phase)
+ const pixels=ctx.createImageData(size,size),bytes=pixels.data
+ let state=i*2707
+ for(let row=0;row<size;row++){
+  const y=(row+.5)*2/size-1
+  const cloud=i===2?Math.sin(y*13)+.42*Math.sin(y*29.8):0
+  for(let col=0;col<size;col++){
+   const x=(col+.5)*2/size-1,r2=x*x+y*y
+   if(r2>=1)continue
+   const z=Math.sqrt(1-r2),incidence=-x*horizontal+phase*z
+   const day=clamp(incidence*1.32+.035)
+   const edge=1-z,rim=edge*edge*edge
+   let surfaceTone=relief
+   if(i===2){
+    const v=y+.17*x+.16*z
+    surfaceTone-=.092*cloud+.15*Math.sin(v*14)+.045*Math.sin(v*48)
+   }else if(i===4){
+    const v=y-.34*x+.48*z
+    surfaceTone-=.15*ease((v+.16)*14)*ease((.07-v)*19)+.12*ease((-v-.39)*19)
+    surfaceTone+=.11*ease((v-.48)*4)
+   }
+   state=(Math.imul(state,1664525)+1013904223)>>>0
+   const grain=(state/4294967296-.5)*(13+47*day*(1-day)*4)
+   const shade=24+18*(1-z)+Math.min(196,Math.sqrt(day)*206*surfaceTone)+rim*33+grain
+   const k=4*(row*size+col)
+   bytes[k]=bytes[k+1]=shade;bytes[k+2]=shade+2
+   bytes[k+3]=255*clamp((1-r2)*size*.25)
+  }
+ }
+ ctx.putImageData(pixels,0,0)
+ if(i===1){
+  ctx.translate(size/2,size/2);ctx.scale(size/2,size/2)
+  for(const [x,y,r] of [[-.51,-.38,.154],[-.22,-.61,.065],[-.34,.33,.19],[-.53,.56,.04],[-.75,.17,.077],[.09,-.18,.102],[.12,.59,.068],[-.08,.69,.026]]){
+   const crater=ctx.createLinearGradient(x-r,y,x+r,y)
+   crater.addColorStop(0,'#0000004a');crater.addColorStop(.78,'#10101014');crater.addColorStop(1,'#ffffff50')
+   ctx.fillStyle=crater;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()
+  }
+ }
+ return map
+}
+// Prepare one globe per idle interval. A direct link can still render
+// its destination immediately if the browser isn't idle yet.
+function warmWorlds(){
+ const i=worlds.findIndex(world=>world&&!world.map)
+ if(i<0)return
+ if(!flight&&Math.abs(wake)<.03)worlds[i].map=surface(i)
+ else{setTimeout(warmWorlds,180);return}
+ queueWorld()
+}
+function queueWorld(){
+ if(window.requestIdleCallback)requestIdleCallback(warmWorlds)
+ else setTimeout(warmWorlds,85)
+}
+queueWorld()
+function planet(i,body,origin){
+ const {x,y,q}=body,range=Math.abs(q)
+ if(range>=1.4)return
+ const world=worlds[i]
+ const base=Math.min(mobile?W*.16:W*.108,mobile?H*.106:H*.148,170)
+ const r=base*world.scale/(1+11*q*q)**1.25
+ const alpha=1-ease((range-.8)/.6)
+ if(r<1){dot(x,y,r,alpha*.79);return}
+ const angle=Math.atan2(y-origin.y,x-origin.x)
+ const map=world.map||(world.map=surface(i))
+ sky.save();sky.translate(x,y);sky.rotate(angle)
+ sky.globalAlpha=alpha
+ if(r>8){
+  const margin=Math.min(r*.22,19)
+  const clearance=sky.createRadialGradient(0,0,r-.5,0,0,r+margin)
+  clearance.addColorStop(0,air);clearance.addColorStop(1,light?'#ffffff00':'#09090a00')
+  sky.fillStyle=clearance
+  sky.fillRect(-r-margin,-r-margin,2*(r+margin),2*(r+margin))
+ }
+ sky.drawImage(map,-r,-r,r*2,r*2)
+ sky.restore()
+ if(i===3||i===5){
+  const a=(i===3?-.45:2.7)+q*.86+.042*Math.sin(now*.27)
+  const m=r*(i===3 ? .126:.076)
+  const moon=worlds[1].map||(worlds[1].map=surface(1))
+  sky.save();sky.translate(x+Math.cos(a)*r*1.41,y+Math.sin(a)*r*1.41)
+  sky.rotate(angle);sky.globalAlpha=alpha*ease((r-5)/35)
+  sky.drawImage(moon,-m,-m,m*2,m*2)
+  sky.restore()
+ }
+}
+function starField(i,star){
+ const {x,y,s,q}=star,fade=i===0 ? .38+.62*s:1-ease((Math.abs(q)-.64)/.79)
  if(fade<=0)return
  const home=i===0,spread=Math.sqrt(s),strength=fade*(.20+.80*spread)
  const width=mobile?Math.min(W*.98,H*.646):home?Math.min(W*.963,H*1.79):Math.min(W*.599,H*1.025)
  const height=mobile?width*.99:home?H*.901:width*.854
  const cy=home?y+(mobile?0:H*.184)*s:y
  const size=Math.min(width/(mobile?491:home?890:642),height/543,1.8)
- const angle=q*(i%2?-.78:.68)+.036*Math.sin(now*.18+i*5)+(home?0:[0,-.178,.141,-.051,.246,-.112][i])
+ const angle=(home?q*.68/(1-q*.56):q*(i%2?-.78:.68))+.036*Math.sin(now*.18+i*5)+(home?0:[0,-.178,.141,-.051,.246,-.112][i])
  const cos=Math.cos(angle),sin=Math.sin(angle)
  const {groups,dust}=systems[i]
  for(let k=0;k<(mobile?370:home?dust.length:554);k++){
@@ -297,7 +408,7 @@ function transit(p){
   dot(x,y,Math.min(2,d.size*.72/z)*unit,(cloudy?1.64:.89)*travel*d.a*ease((z-.12)/.42))
  }
  // An intervening constellation comes close enough to see the whole
- // asterism slide past, then recedes towards the outgoing sun.
+ // asterism slide past, then recedes towards the departing planet.
  const groups=systems[i+1].groups
  const span=Math.min(W*(mobile ? .00265:.00168),H*.0031)
  const tiltNear=slope*(t-.5)*1.23
@@ -359,20 +470,14 @@ function fly(p,i,opacity){
   const y=H*(d.y+.061*Math.sin(d.z*6+p*2))
   dot(x,y,d.s*unit*.67,d.a)
  }
- const first=Math.max(0,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
- for(let j=first;j<=last;j++){
-  const star=project(j,p)
-  system(j,p,star)
- }
+ const origin=solarOrigin(p)
+ const first=Math.max(1,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
+ starField(0,origin)
+ for(let j=first;j<=last;j++)starField(j,project(j,p))
+ for(let j=first;j<=last;j++)planet(j,project(j,p),origin)
  transit(p)
  clearType(i,opacity)
- for(let j=first;j<=last;j++){
-  const {x,y,s,q}=project(j,p)
-  const fade=1-ease((Math.abs(q)-.78)/.68)
-  if(!fade)continue
-  const r=sunRadius()
-  sun(x,y,r*(.102+.898*s)*(.987+.013*Math.sin(now*1.4+j)),fade*(.5+s*.5))
- }
+ sun(origin.x,origin.y,origin.r)
  sky.globalAlpha=1
 }
 
@@ -495,8 +600,8 @@ window.addEventListener('pointerdown',e=>{
   const ratio=Math.min(1.6,1490/Math.max(W,H))
   layer.width=W*ratio;layer.height=H*ratio;layer.hidden=false
   pen.setTransform(layer.width/W,0,0,layer.height/H,0,0)
-  press.star=project(current,camera)
-  press.radius=sunRadius()*(.102+.898*press.star.s)
+  press.star=solarOrigin(camera)
+  press.radius=press.star.r
   points.length=0
   collecting=true
   fly(camera,current,shown)
