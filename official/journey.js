@@ -1,9 +1,9 @@
 'use strict'
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement,sections=all('main section'),cards=all('.copy'),topLinks=all('#chapters a')
-const star=$('#stars'),dust=$('#dust'),scene=$('.universe'),earth=$('#earth'),sat=$('#saturn'),ice=$('#ice'),cloud=$('#cloud'),galaxy=$('#galaxy'),satellite=$('#satellite'),sun=$('#sunrise')
+const star=$('#stars'),dust=$('#dust'),scene=$('.universe'),earth=$('#earth'),sun=$('#sunrise')
 const track=$('.track'),counter=$('.counter'),index=counter.querySelector('b'),jump=$('#explore'),browse=$('#browse'),bar=$('header')
-const scrim=$('.shade'),plane=$('#plane'),streaks=$('#streaks')
+const plane=$('#plane'),streaks=$('#streaks')
 const scraps=['#ff5648','#ffb51c','#17b999','#6c70ff','#fc579f','#299eea','#ad65ed']
 // Only the small strips animate at rest. The camera updates on scroll and resize.
 for(let i=0;i<29;i++){
@@ -25,7 +25,7 @@ let stops=[],unit,W,H,step,mobile,current=-1,ticket=0,still=motion.matches
 function icon(el,id){el.querySelector('use').setAttribute('href','#'+id)}
 sections.forEach((s,i)=>{
  const node=document.createElement('a')
- node.href='#'+s.id;node.setAttribute('aria-label',i?s.querySelector('h2').textContent:'首頁');track.append(node)
+ node.href='#'+s.id;node.setAttribute('aria-label',i?s.querySelector('h2').textContent:'首页');track.append(node)
 })
 const dots=all('.track a')
 function menu(on){bar.classList.toggle('open',on);browse.setAttribute('aria-expanded',String(on));icon(browse,on?'close':'menu')}
@@ -34,7 +34,7 @@ document.addEventListener('click',e=>{if(!browse.contains(e.target)&&bar.classLi
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 function themes(){
  const dawn=root.classList.contains('dawn')
- icon($('#theme'),dawn?'moon':'day');$('#theme').setAttribute('aria-label',dawn?'切換至夜間模式':'切換至明亮模式')
+ icon($('#theme'),dawn?'moon':'day');$('#theme').setAttribute('aria-label',dawn?'切换到深色模式':'切换到浅色模式')
  $('meta[name=theme-color]').content=dawn?'#e3ebf5':'#040810'
 }
 themes()
@@ -45,7 +45,7 @@ $('#theme').onclick=()=>{
 function preference(value){
  still=value
  icon($('#motion'),value?'play':'pause')
- $('#motion').setAttribute('aria-label',value?'開啟動態效果':'暫停動態效果')
+ $('#motion').setAttribute('aria-label',value?'开启动画':'暂停动画')
  root.classList.toggle('still',value);cancelPress();update()
 }
 function navigate(i){
@@ -67,7 +67,7 @@ for(const button of all('.peek'))button.addEventListener('click',()=>{
  $('#title').textContent=chapter.querySelector('h2').textContent
  $('.example .overline').textContent=chapter.querySelector('.overline').textContent
  $('.example .desc').innerHTML=chapter.querySelector('.desc').innerHTML
- const img=$('.example img');img.alt=$('#title').textContent+' · Android 版畫面';img.src='assets/'+chapter.id+'.webp'
+ const img=$('.example img');img.alt=$('#title').textContent+' · Android 版画面';img.src='assets/'+chapter.id+'.webp'
  dialog.showModal()
 })
 $('#cross').onclick=()=>dialog.close()
@@ -80,7 +80,7 @@ function chapter(i){
   if((j<6?j:j-5)===i)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current')
  }
  jump.classList.toggle('last',i===5)
- jump.querySelector('span').textContent=i===5?'回到下載頁':i?'繼續探索':'向下探索'
+ jump.querySelector('span').textContent=i===5?'返回下载':i?'继续探索':'向下探索'
  jump.href='#'+sections[(i+1)%6].id
 }
 function box(el,opacity){
@@ -93,56 +93,124 @@ function space(el,x,y,w,rot,alpha){
  if(!box(el,alpha))return
  el.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%) rotate('+rot.toFixed(2)+'deg) scale('+(w/(el===earth?W*1.34:unit)).toFixed(5)+')'
 }
-function paint(){
+// The captions live in a separate, fixed viewport. Only this small pixel canvas moves.
+const path=$('#voyage'),sky=path.getContext('2d'),images={}
+for(const name of ['coral','tidal','orchid','milky']){
+ const texture=images[name]=new Image()
+ texture.onload=update
+ texture.src='assets/'+name+'.webp'
+}
+let seed=333
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const places=[[.5,.57],[.74,.48],[.29,.47],[.695,.5],[.31,.46],[.692,.5]]
+const sprinkles=Array.from({length:643},(_,i)=>({
+ u:random()*6.283,v:.14+random()*.94,z:random()*2.1,k:i%41===0?2:i%11===0?1:0,
+ hue:i%7===0?scraps[i%6]:['#b4b4f0','#fff2de','#ffc785','#9bdbfa'][i%4]
+}))
+// Cross the curtains of the nebula at successively greater depths.
+const wisps=[
+ ['orchid',1.13,-.77,.45,1.7,-.44],['tidal',1.38,.56,-.5,1.4,-.46],
+ ['coral',1.91,-.08,.18,1.5,-.58],['orchid',2.23,-.29,-.18,1.69,-.83],
+ ['coral',2.39,.31,.32,1.25,-.38],
+ ['tidal',2.88,.17,-.13,1.58,.71],['orchid',3.03,-.29,.15,1.33,.46],
+ ['tidal',3.21,-.05,.24,1.56,.14],
+ ['orchid',3.77,-.15,-.21,1.68,-.47],['coral',4.02,.12,.12,1.36,-.74],
+ ['tidal',4.12,-.3,.13,1.7,-.56],['orchid',4.24,.07,.25,1.62,-.71]
+]
+function fly(p){
+ if(!sky)return
+ const w=path.width,h=path.height,r=mobile?w:Math.min(w,h*1.63)
+ const i=Math.min(4,Math.floor(p)),v=ease(p-i)
+ const x=mobile?w*.5:w*mix(places[i][0],places[i+1][0],v)
+ const y=mobile?h*mix(.59,.295,ease(p)):h*mix(places[i][1],places[i+1][1],v)
+ const day=root.classList.contains('dawn')
+ sky.clearRect(0,0,w,h);sky.imageSmoothingEnabled=false
+ function place(id,cx,cy,size,tilt,alpha){
+  const im=images[id]
+  if(alpha<.004||!im.naturalWidth)return
+  sky.save();sky.globalAlpha=clamp(alpha)*(day?.86:1)
+  sky.translate(cx,cy);sky.rotate(tilt)
+  let h=size*im.naturalHeight/im.naturalWidth
+  sky.drawImage(im,-size/2,-h/2,size,h);sky.restore()
+ }
+ // Near the end, leave the luminous spiral arm and look back at the whole galaxy.
+ const far=ease((p-3.84)/1.16)
+ place('milky',x,y,r*mix(2.18,mobile?1.13:.75,far),mix(-1.2,-.39,far),ease((p-3.72)/1.15))
+ for(let j=wisps.length-1;j>=0;j--){
+  const [id,z,ox,oy,width,turn]=wisps[j],a=p-z
+  if(a< -1.23||a>.95)continue
+  const reach=Math.pow(2,1.68*a),alpha=ease((a+1.23)*1.09)*(1-ease((a-.16)/.79))*(1-far)
+  const l=mobile?1.38:.84
+  place(id,x+r*ox*reach*l,y+r*oy*reach*l,width*r*reach*(mobile?1.06:.68),turn+.15*a,alpha)
+ }
+ const amount=ease(p/.8)
+ const warp=Math.sin(Math.PI*p)**4*amount
+ for(const s of sprinkles){
+  const depth=(s.z+p*.9)%2.1,q=depth/2.1
+  const length=(.035+q*q*1.14)*s.v*r
+  let dx=Math.cos(s.u)*length,dy=Math.sin(s.u)*length*(mobile?1.48:.81)
+  let px=Math.floor(x+dx),py=Math.floor(y+dy)
+  if(px<0||px>=w||py<0||py>=h)continue
+  sky.fillStyle=day?'#322b72':s.hue
+  sky.globalAlpha=(.06+.94*amount)*Math.sin(Math.PI*q)*(.46+.25*s.k)
+  sky.fillRect(px,py,1,1)
+  if(s.k===2&&q>.25){sky.fillRect(px-1,py,3,1);sky.fillRect(px,py-2,1,5)}
+  if(warp>.12&&s.k!==2){
+   const n=Math.min(8,Math.floor(warp*length*.069))
+   for(let k=1;k<=n;k++){
+    sky.globalAlpha*=.82
+    sky.fillRect(Math.round(px-k*dx/length),Math.round(py-k*dy/length),1,1)
+   }
+  }
+ }
+ sky.globalAlpha=1
+ const px=mix(W*(mobile?.195:.153),x/w*W+Math.sin(p*3.36)*unit*.17,ease(p*.76))
+ const py=mix(H*(mobile?.266:.60),y/h*H+Math.cos(p*2.47)*unit*.14,ease(p*.95))
+ plane.style.transform='translate3d('+Math.round(px)+'px,'+Math.round(py)+'px,0) rotate('+Math.round(22*Math.sin(p*3.05))+'deg) scale('+(1-.7*ease(p*.82)-.22*far)+')'
+ plane.style.opacity=String(1-far)
+}
+let camera=null,lastFrame=0
+function paint(time=performance.now()){
  ticket=0
  const actual=clamp(scrollY/(step*5))*5
- const p=still?Math.round(actual):actual
- const n=Math.round(actual)
- chapter(n);counter.style.setProperty('--pos',((actual+1)/6).toFixed(3))
- for(let i=0;i<6;i++){
-  const diff=actual-i,el=cards[i]
-  const active=i===n
-  if(el.inert===active)el.inert=!active
-  if(!active&&Math.abs(diff)>1.08)continue
-  const offset=diff*(step-(still?0:Math.min(56,step*.065)))
-  const anchor=!i||mobile?'-50%':'0px'
-  el.style.transform='translate3d(0,calc('+anchor+' + '+offset.toFixed(2)+'px),0) scale('+(still?1:1-diff*.055).toFixed(4)+')'
+ const target=still?Math.round(actual):actual
+ const delta=Math.min(34,Math.max(1,time-lastFrame))
+ lastFrame=time
+ if(still||camera===null||Math.abs(target-camera)<.001)camera=target
+ else{
+  camera+=(target-camera)*(1-Math.exp(-delta/42))
+  update()
  }
+ const p=camera
+ // A small dead zone avoids flickering when the wheel rests on a boundary.
+ const n=current<0||Math.abs(current-p)>.53?Math.round(p):current
+ if(current!==n){
+  cards.forEach((card,i)=>{card.inert=i!==n})
+  chapter(n)
+ }
+ counter.style.setProperty('--pos',((p+1)/6).toFixed(3))
  const center=mobile?.5:.725,ay=mobile?.304:.51,R=Math.min(W,H*1.42)
- const v=ease(p),leaving=ease(p-1),fade=1-ease((p-.02)/.64)
- // One continuous camera move from the planetary limb to the whole globe.
+ const v=ease(p),leaving=ease(p-1),fade=1-ease((p-.02)/.57)
  const start=Math.max(1.49*W,1.54*H)
- const cut=1-Math.abs(actual-n)*2
- scrim.style.opacity=String(still?0:(mobile&&actual>=1?.15:.57)*(1-ease(cut*1.95)))
- const pull=mobile?ease((p-.27)*1.53):v
- const radius=mix(start,R*(mobile?.768:.46),pull)*mix(1,.085,leaving)
- const X=W*mix(.5,center,v)-W*(mobile?0:.18)*leaving
- const Y=mix(.686*H+radius/2.18,H*ay,pull)-H*.14*leaving
- space(earth,X,Y,radius,-22*v-27*leaving,1-ease((p-1.25)/.59))
- if(box(plane,1-ease((p-.55)/.51))){
-  plane.style.transform='translate3d('+(W*((mobile?.185:.209)+v*.21))+'px,'+(H*(.552-v*.33))+'px,0) rotate('+(-14*v)+'deg) scale('+(1-v*.62)+')'
- }
+ const pull=mobile?ease((p-.315)*1.58):ease((p-.18)*1.22)
+ const radius=mix(start,R*(mobile?.68:.41),pull)*mix(1,.05,leaving)
+ const X=W*mix(.5,center,v)-W*.06*leaving
+ const Y=mix(.813*H+radius/2.18,H*ay,pull)-H*.13*leaving
+ space(earth,X,Y,radius,-18*v-16*leaving,1-ease((p-1.07)/.67))
  if(box(sun,fade)){sun.style.top=(Y-radius/2.18)+'px';sun.style.left=(X-W*.054*v)+'px'}
  $('#ambient').style.opacity=String(.93*(1-v))
- const k=ease((p-1.05)/.91),q=ease(p-2)
- const sw=R*(mobile?1.12:.722)*mix(1.8,1,k)*(1-.94*q)
- space(sat,W*(mix(-.53,mobile?.52:.257,k)+.22*q),H*(mix(mobile?.51:.87,ay,k)-q*.16),sw,-23+4*k+13*q,ease((p-1.09)/.66)*(1-ease((p-2.29)/.53)))
- const v3=ease((p-2.04)/.94),q3=ease(p-3)
- space(ice,W*(mix(1.49,center,v3)-.28*q3),H*(mix(.05,ay,v3)+.18*q3),R*(mobile?.76:.47)*mix(2.55,1,v3)*(1-q3*.95),15*v3-26,.985*ease((p-2.06)/.65)*(1-ease((p-3.21)/.56)))
- const v4=ease((p-3.04)/.96),q4=ease(p-4)
- const m=mobile?1.67:1
- space(cloud,mix(.48,mobile?.44:.213,v4)*W+(1-v4)*W*.19,H*mix(mobile?.187:.295,ay,v4),m*W*mix(2.2,mobile?.87:.744,v4)*(1-q4*.76),-19+v4*33-q4*16,.9*ease((p-3.02)/.82)*(1-ease((p-4.04)/.76)))
- const v5=ease((p-4.04)/.96)
- space(galaxy,W*mix(1.12,center,v5),H*mix(mobile?.265:.49,ay,v5),mix(1.66*W,R*(mobile?.99:.6),v5),-65+v5*39,ease((p-4.06)/.79))
- space(satellite,W*(mix(mobile?.826:.803,mobile?.157:.498,v)+.12*leaving),H*(mix(mobile?.137:.208,mobile?.29:.27,v)+leaving*.115),unit*(.086+v*.014),4+p*23,1-ease((p-1.23)/.53))
- star.style.transform='scale('+(1.18-p*.033)+') translate3d('+(p*.24)+'%,'+(p*.11)+'%,0)'
- dust.style.transform='translate3d('+(-1.5+Math.sin(p*3)*3)+'%,'+(1.7*Math.cos(p*4))+'%,0) scale('+(1.6-p*.096)+')'
- dust.style.opacity=String(.53+.17*Math.sin(p*4))
+ star.style.transform='scale('+(1.14+p*.032)+') translate3d('+(-p*.24)+'%,'+(p*.11)+'%,0)'
+ dust.style.transform='translate3d('+(Math.sin(p*2)*4)+'%,'+(3*Math.cos(p*3))+'%,0) scale('+(1.16+.43*Math.sin(p*Math.PI/2)**2)+')'
+ fly(p)
 }
+
 function update(){if(!ticket)ticket=requestAnimationFrame(paint)}
 function size(){
  W=innerWidth;step=sections[0].offsetHeight;H=step;unit=Math.min(innerWidth,innerHeight);mobile=matchMedia('(max-aspect-ratio:1/1)').matches
  stops=sections.map(el=>el.offsetTop)
+ const scale=Math.min(.65,(mobile?526:760)/Math.max(W,H))
+ const width=Math.round(W*scale),height=Math.round(H*scale)
+ if(path.width!==width||path.height!==height){path.width=width;path.height=height}
  update()
 }
 window.addEventListener('scroll',update,{passive:true})
