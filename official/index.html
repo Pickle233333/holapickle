@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dawn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#040810">
+<meta name="theme-color" content="#326dc0">
 <title>HolaPickle · 西班牙语学习｜Android 版下载</title>
 <meta name="description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写练习、动词变位和离线字典。">
 <meta property="og:title" content="HolaPickle · 西班牙语学习">
 <meta property="og:description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写练习、动词变位和离线字典。">
-<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg?v=milky3">
+<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg?v=summer1">
 <meta property="og:url" content="https://pickle233333.github.io/holapickle/official/">
 <link rel="icon" href="assets/sun.svg">
-<link rel="preload" href="assets/azul.webp" as="image">
-<link rel="stylesheet" href="journey.css?v=milky3">
-<script>try{if(localStorage.getItem('hpDawn')==='1')document.documentElement.classList.add('dawn')}catch{}</script>
-<script src="journey.js?v=milky3" defer></script>
+<link rel="preload" href="assets/skyline/evening.webp" as="image">
+<link rel="stylesheet" href="journey.css?v=summer1">
+<script>try{if(localStorage.getItem('hpSkyNight')==='1')document.documentElement.classList.remove('dawn')}catch{}</script>
+<script src="journey.js?v=summer1" defer></script>
 </head>
 <body>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -28,15 +28,8 @@
  <symbol id="play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></symbol>
 </svg>
 <div class="universe" aria-hidden="true">
- <div id="ambient"></div>
- <div id="stars"></div>
- <canvas id="voyage" aria-hidden="true"></canvas>
- <div id="sunrise"></div>
- <div id="earth" class="astro"><img src="assets/azul.webp" fetchpriority="high" alt=""></div>
- <div id="dust"></div>
- <div class="shade"></div>
- <div id="streaks"></div>
- <div id="plane"><img src="assets/plane.webp" alt=""></div>
+ <canvas id="voyage"></canvas>
+ <div id="glints"></div>
 </div>
 <canvas id="burst" aria-hidden="true" hidden></canvas>
 <header>
