@@ -3,12 +3,6 @@ const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement,sections=all('main section'),cards=all('.copy'),topLinks=all('#chapters a')
 const scene=$('.universe')
 const track=$('.track'),counter=$('.counter'),index=counter.querySelector('b'),jump=$('#explore'),browse=$('#browse'),bar=$('header')
-const glints=$('#glints')
-for(const [i,[x,y,xm,ym]] of [[17,41,14,35],[72,28,65,28],[84,35,86,24],[32,68,21,70]].entries()){
- const point=document.createElement('i')
- point.style.cssText='--x:'+x+'%;--y:'+y+'%;--xm:'+xm+'%;--ym:'+ym+'%;--lag:-'+(i*1.23)+'s'
- glints.append(point)
-}
 const dialog=$('dialog'),motion=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=t=>Math.min(1,Math.max(0,t)),ease=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,t)=>a+(b-a)*t
 let stops=[],W,H,step,mobile,current=-1,ticket=0,still=motion.matches
@@ -25,7 +19,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 function themes(){
  const dawn=root.classList.contains('dawn')
  icon($('#theme'),dawn?'moon':'day');$('#theme').setAttribute('aria-label',dawn?'切换到深色模式':'切换到浅色模式')
- $('meta[name=theme-color]').content=dawn?'#326dc0':'#0c1226'
+ $('meta[name=theme-color]').content=dawn?'#ffffff':'#09090a'
 }
 themes()
 $('#theme').onclick=()=>{
@@ -34,13 +28,26 @@ $('#theme').onclick=()=>{
 }
 function preference(value){
  still=value
+ if(still)takeover()
  icon($('#motion'),value?'play':'pause')
  $('#motion').setAttribute('aria-label',value?'开启动画':'暂停动画')
  root.classList.toggle('still',value);cancelPress();update()
 }
+// Only links and keyboard navigation take a timed flight. Touch and wheel
+// keep native scrolling and can interrupt it immediately at any position.
+let flight=null
+function takeover(){flight=null}
+for(const type of ['wheel','touchstart','pointerdown'])
+ window.addEventListener(type,takeover,{passive:true,capture:true})
 function navigate(i){
- if(i<0||i>5)return
- scrollTo({top:stops[i],behavior:still?'instant':'smooth'})
+ if(!sections[i])return
+ cancelPress()
+ const distance=Math.abs(i-camera)
+ if(still||camera===null||distance<.04){
+  flight=null;scrollTo(0,stops[i]);update();return
+ }
+ flight={from:camera,to:i,start:performance.now(),duration:Math.min(2800,1400*Math.sqrt(distance))}
+ update()
 }
 all('a[href^="#"]').forEach(el=>el.addEventListener('click',e=>{
  const i=sections.findIndex(s=>'#'+s.id===el.hash)
@@ -51,12 +58,13 @@ document.addEventListener('keydown',e=>{
  if(dialog.open||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
  const direction={ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1}[e.key]
  if(direction){e.preventDefault();if(!e.repeat)navigate(current+direction)}
+ else if(['Home','End',' '].includes(e.key))takeover()
 })
 for(const button of all('.peek'))button.addEventListener('click',()=>{
  const chapter=button.closest('section')
  $('#title').textContent=chapter.querySelector('h2').textContent
  $('.example .overline').textContent=chapter.querySelector('.overline').textContent
- $('.example .desc').innerHTML=chapter.querySelector('.desc').innerHTML
+ $('.example .desc').textContent=chapter.querySelector('.desc').textContent
  const img=$('.example img');img.alt=$('#title').textContent+' · Android 版画面';img.src='assets/'+chapter.id+'.webp'
  dialog.showModal()
 })
@@ -73,212 +81,426 @@ function chapter(i){
  jump.querySelector('span').textContent=i===5?'返回下载':i?'继续探索':'向下探索'
  jump.href='#'+sections[(i+1)%6].id
 }
-// Small sprite atlas. Render independent depth layers, only on scroll and resize.
-const path=$('#voyage'),sky=path.getContext('2d'),images={}
-for(const name of ['evening','jupiter','galaxy']){
- const im=images[name]=new Image()
- im.onload=update
- im.src='assets/skyline/'+name+'.webp'
-}
-const tiles={
- amber:[24,16,1488,334],cream:[24,381,1488,309],
- moon:[98,776,216,220],earth:[473,776,216,220],
- mars:[847,776,216,220],neptune:[1222,776,216,220]
-}
-const daytime=[[50,109,192],[41,93,171],[38,73,143],[32,54,110],[24,38,80],[16,25,54]]
-const night=[[12,18,38],[10,17,35],[9,15,30],[9,13,25],[8,11,20],[6,8,16]]
-const route=['earth','moon','mars','jupiter','neptune','galaxy']
-let seed=247
+
+// One camera, in units of a chapter. Stars and asteroid positions are seeded
+// once. Moving backwards retraces the same field, even midway through a pass.
+const path=$('#voyage'),sky=path.getContext('2d')
+const TAU=Math.PI*2
+let seed=5731
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const dotsInSky=Array.from({length:158},(_,i)=>{
- const a=random()*Math.PI*2
- return {x:Math.cos(a),y:Math.sin(a),z:random(),shine:i%19===0,alpha:random()*.46+.35}
+const between=(a,b)=>mix(a,b,random())
+const gaussian=()=>random()+random()+random()-1.5
+
+// Small hand-plotted asterisms. Edges are explicit so two unrelated stars
+// can pass in the foreground without a new line blinking into existence.
+const maps=[
+ [[-68,-21,-44,-9,-21,13,7,18,37,26,58,0,26,-7,7,18],2],
+ [[-62,-24,-30,15,-2,-15,24,18,60,-8],3],
+ [[-48,-44,0,-12,10,-5,19,2,51,46,-27,29,0,-12,43,-39,-48,-44],4],
+ [[-62,18,-25,3,8,3,36,-18,69,-21,55,8,36,-18],1],
+ [[-40,45,-24,12,-26,-8,5,-40,35,-31,21,1,-24,12],3],
+ [[-63,18,-34,28,-6,9,20,10,39,-22,58,-32],2],
+ [[-55,-8,-21,-23,-12,5,22,28,54,0,22,-12,-12,5],4],
+ [[-44,22,-9,12,8,-6,48,-24,8,-6,-7,-29,8,-6,23,32],1],
+ [[-45,0,-18,30,-4,19,7,21,37,-20,56,-25],4],
+ [[-65,2,-23,6,8,30,14,0,-23,6,0,-24,14,0,61,-6],3],
+ [[-49,-24,-15,-14,-3,13,16,18,41,2],1],
+ [[-30,-40,-32,-3,-9,17,40,27,33,-14,-32,-3],4]
+]
+// Fractions of the local field, then scale and tilt in radians.
+const rim=[
+ [-.328,-.215,1.06,-.59],[-.41,.018,.84,.37],[-.256,.231,.86,-.65],
+ [.321,-.201,1.02,.51],[.378,.07,.92,-.75],[.23,.251,.95,.13],
+ [-.112,-.284,.71,.48],[.105,-.31,.72,-.31],[-.123,.342,.77,.13],
+ [.072,.327,.73,-.4],[-.457,.315,.59,.02],[.442,-.343,.64,-.51],
+ [-.195,-.064,.78,-.74],[.173,-.061,.80,1.12],[-.074,.134,.69,-.52],[.119,.081,.72,-.33]
+]
+const systems=sections.map((_,n)=>{
+ const groups=rim.map(([x,y,s,angle],k)=>{
+  const [coords,glint]=maps[(k+n*5)%maps.length]
+  const nodes=[]
+  const direction=angle+(n?between(-.74,.74):0)
+  for(let j=0;j<coords.length;j+=2){
+   const a=coords[j]*s,b=coords[j+1]*s
+   const seen=nodes.some(o=>o.a===a&&o.b===b)
+   nodes.push({a,b,x:a*Math.cos(direction)-b*Math.sin(direction),y:b*Math.cos(direction)+a*Math.sin(direction),
+    size:seen?0:between(.93,2.32),spark:j===2*glint&&(k+n)%3!==1,power:between(.59,.98)})
+  }
+  return {x:x+(n?between(-.038,.038):0),y:y+(n?between(-.038,.038):0),nodes,depth:between(.79,1.23)}
+ })
+ const dust=Array.from({length:760},()=>{
+  const a=random()*TAU,r=.08+Math.sqrt(random())*.51
+  return {x:r*Math.cos(a),y:r*Math.sin(a)*.838,s:between(.44,1.26),a:between(.13,.60)}
+ })
+ return {groups,dust}
 })
-function fly(p){
- if(!sky)return
- const w=path.width,h=path.height,day=root.classList.contains('dawn')
- const scale=mobile?Math.min(w,h*.63):Math.min(w,h*1.52)
- const i=Math.min(4,Math.floor(p)),t=ease(p-i),colors=day?daytime:night
- const color=colors[i].map((v,k)=>Math.round(mix(v,colors[i+1][k],t)))
- sky.globalAlpha=1
- sky.fillStyle='rgb('+color.join(',')+')'
- sky.fillRect(0,0,w,h)
- sky.imageSmoothingEnabled=false
- function stamp(name,cx,cy,width,alpha=1){
-  const crop=tiles[name],im=images[crop?'evening':name]
-  if(!im.naturalWidth||width<1||alpha<.005)return
-  const [sx,sy,sw,sh]=crop||[0,0,im.naturalWidth,im.naturalHeight]
-  const size=Math.round(width),height=Math.round(size*sh/sw)
-  sky.globalAlpha=clamp(alpha)
-  sky.drawImage(im,sx,sy,sw,sh,Math.round(w*cx-size/2),Math.round(h*cy-height/2),size,height)
+const distanceStars=Array.from({length:370},()=>({
+ x:between(-.15,1.15),y:between(-.1,1.1),z:between(.1,1),s:between(.55,1.55),a:between(.09,.42)
+}))
+
+// A depth-ordered dust corridor between each pair of suns. Debris has the
+// same projection as the smaller points, with individual angular velocities.
+function stone(){
+ const vertices=[]
+ for(let i=0;i<7;i++){
+  const a=(i+random()*.36)*TAU/7,r=between(.67,1.1)
+  vertices.push([Math.cos(a)*r,Math.sin(a)*r*.77])
  }
- // Very little sky texture over the landing page. At altitude only a few more stars emerge.
- const travel=Math.sin(Math.PI*p)**4
- sky.fillStyle='#fff6e8'
- for(let k=0;k<(mobile?85:158);k++){
-  const d=dotsInSky[k],q=(d.z+p*.434)%1
-  const r=.11+q*q*.74,px=Math.round((.5+d.x*r)*w),py=Math.round((.46+d.y*r)*h)
-  if(px<0||px>w||py<0||py>h)continue
-  const central=px>w*.21&&px<w*.79&&py>h*.32&&py<h*.73
-  const visible=k<(mobile?17:32)?1:ease((p-.12-k*.006)/.95)
-  if(!visible)continue
-  const caption=mobile?py>h*.54&&py<h*.85:py>h*.29&&py<h*.73
-  sky.globalAlpha=d.alpha*visible*Math.sin(q*Math.PI)*mix(central?.08:.65,caption?.36:1,ease(p))
-  sky.fillRect(px,py,1,1)
-  if(d.shine&&q>.29){
-   sky.fillRect(px-1,py,3,1)
-   sky.fillRect(px,py-1,1,3)
-  }
-  if(travel>.3&&q>.48){
-   sky.globalAlpha*=.54*travel
-   sky.fillRect(Math.round(px-d.x),Math.round(py-d.y),1,1)
-  }
+ return vertices
+}
+const corridors=sections.slice(1).map((_,n)=>{
+ const grit=Array.from({length:530},(_,i)=>{
+  const a=TAU*random(),r=between(.039,.54),rock=i%17===0
+  return {x:r*Math.cos(a),y:r*Math.sin(a),z:between(.35,1.68),size:rock?between(2,9.6):between(.32,1.06),
+   a:between(.38,.95),spin:between(-2.3,2.3),rock:rock?stone():null}
+ })
+ // One near miss at the edge of the sightline. The middle two flights
+ // have more of the dust lane and less debris.
+ if(n!==1&&n!==3){
+  grit[0].x=n===2 ? .174:-.138;grit[0].y=n===2?-.06:.083
+  grit[0].size=n===0?11:14;grit[0].a=.83;grit[0].z=.811
  }
- // Each chapter shares the same two worlds with its neighbour. Their apparent
- // sizes and positions vary continuously as the visitor flies by in either direction.
- function world(n){
-  const age=p-n,side=n%2?1:-1
-  if(age<=-1.02||age>=1.96)return
-  const approaching=age<0,passing=ease(age*1.42),leaving=ease((age-1)*2.75)
-  const mainX=mobile?.50:.5+side*.214,mainY=mobile?.294:.494
-  const size=(n===5?(mobile?.83:.47):[0,.284,.262,.318,.276][n]*(mobile?1.89:1))*scale
-  if(approaching){
-   const close=ease(1+age)
-   if(n===1){
-    const moonX=mobile?.738:.786,moonY=mobile?.268:.327
-    stamp('moon',mix(moonX,mainX,close),mix(moonY,mainY,close),mix(scale*(mobile?.091:.062),size,close*close),.84+.16*close)
-   }else{
-    // The old caption may still be visible as a wheel gesture settles.
-    // Stay above it until the new text has appeared on the opposite side.
-    const arrive=ease((age+.51)/.51)
-    const cx=mix(.5+side*(mobile?.305:.094),mainX,mobile?close:arrive)
-    const cy=mix(mobile?.333:.205,mainY,arrive)
-    stamp(route[n],cx,cy,size*(.027+.244*close+.729*arrive),ease((close-.085)/.36))
+ const mist=Array.from({length:760},()=>{
+  const x=between(-.76,.76)
+  return {x,y:gaussian()*.112+Math.sin(x*6+n)*.085,z:between(.86,1.86),size:between(.45,1.54),a:between(.1,.46)}
+ })
+ return {grit,mist}
+})
+let unit=1,tone='#17171b',air='#fff',light=true,now=0
+function dot(x,y,r,a){
+ if(a<.008||x< -6||x>W+6||y< -6||y>H+6)return
+ if(collecting&&a>.07&&r<5&&points.length<7500){
+  const dx=x-press.star.x,dy=y-press.star.y
+  points.push(Math.atan2(dy,dx),Math.sqrt(dx*dx+dy*dy),r,a)
+ }
+ sky.globalAlpha=clamp(a)
+ if(r<.95)sky.fillRect(x-r,y-r,2*r,2*r)
+ else{sky.beginPath();sky.arc(x,y,r,0,TAU);sky.fill()}
+}
+function sparkle(x,y,r,a){
+ sky.globalAlpha=clamp(a)
+ sky.beginPath();sky.moveTo(x,y-r)
+ sky.quadraticCurveTo(x+r*.073,y-r*.115,x+r*.88,y)
+ sky.quadraticCurveTo(x+r*.073,y+r*.115,x,y+r)
+ sky.quadraticCurveTo(x-r*.073,y+r*.115,x-r*.88,y)
+ sky.quadraticCurveTo(x-r*.073,y-r*.115,x,y-r)
+ sky.fill()
+}
+function sun(x,y,r,alpha){
+ const halo=sky.createRadialGradient(x,y,r*.36,x,y,r*4.25)
+ halo.addColorStop(0,light?'#ffcd3299':'#ffb4257a')
+ halo.addColorStop(.28,light?'#ffcc3656':'#ffba253c')
+ halo.addColorStop(.66,'#ffc11a16');halo.addColorStop(1,'#ffc11a00')
+ sky.globalAlpha=alpha;sky.fillStyle=halo
+ sky.fillRect(x-r*4.3,y-r*4.3,r*8.6,r*8.6)
+ sky.fillStyle=light?'#ffbe00':'#ffcb31'
+ dot(x,y,r,alpha)
+ sky.fillStyle=tone
+}
+function constellation(group,x,y,size,angle,alpha){
+ const cos=Math.cos(angle)*size,sin=Math.sin(angle)*size
+ sky.beginPath()
+ for(const s of group.nodes){
+  s.sx=x+s.x*cos-s.y*sin
+  s.sy=y+s.y*cos+s.x*sin
+  sky.lineTo(s.sx,s.sy)
+ }
+ sky.globalAlpha=.29*alpha
+ sky.lineWidth=Math.max(.53,.89*Math.sqrt(size))
+ sky.stroke()
+ for(const s of group.nodes){
+  if(!s.size)continue
+  const r=s.size*Math.sqrt(size)
+  if(s.spark){
+   const twinkle=.91+Math.sin(now*1.8+s.a)*.11
+   sparkle(s.sx,s.sy,7.8*size*twinkle,alpha*twinkle)
+  }
+  dot(s.sx,s.sy,r,alpha*s.power)
+ }
+}
+
+// Distance along the route also defines apparent size. The previous sun
+// stays in sight as a pinpoint at the edge of the new system.
+function sunRadius(){return Math.min(mobile?W*.026:H*.0178,22)}
+function project(i,p){
+ const q=i-p,s=1/(1+11*q*q),shift=q/Math.sqrt(.245+q*q)
+ const side=i%2?1:-1
+ const fx=(mobile||!i) ? .50 : .50+side*.217
+ const fy=!i ? .306 : mobile ? .322 : .487
+ const farY=!i ? .242 : i%2 ? .244 : mobile ? .493 : .727
+ const drift=.481*shift*(i&&!mobile?1-.68*s:1)
+ return {x:W*(.5+(fx-.5)*Math.sqrt(s)+drift),y:H*mix(farY,fy,s),s,q}
+}
+function system(i,p,star){
+ const {x,y,s,q}=star,fade=1-ease((Math.abs(q)-.64)/.79)
+ if(fade<=0)return
+ const home=i===0,spread=Math.sqrt(s),strength=fade*(.20+.80*spread)
+ const width=mobile?Math.min(W*.98,H*.646):home?Math.min(W*.963,H*1.79):Math.min(W*.599,H*1.025)
+ const height=mobile?width*.99:home?H*.901:width*.854
+ const cy=home?y+(mobile?0:H*.184)*s:y
+ const size=Math.min(width/(mobile?491:home?890:642),height/543,1.8)
+ const angle=q*(i%2?-.78:.68)+.036*Math.sin(now*.18+i*5)+(home?0:[0,-.178,.141,-.051,.246,-.112][i])
+ const cos=Math.cos(angle),sin=Math.sin(angle)
+ const {groups,dust}=systems[i]
+ for(let k=0;k<(mobile?370:home?dust.length:554);k++){
+  const d=dust[k],dx=d.x*width*spread,dy=d.y*height*spread
+  const px=x+cos*dx-sin*dy,py=cy+cos*dy+sin*dx
+  dot(px,py,d.s*(mobile ? .77:1)*unit*(.63+.37*spread),strength*d.a)
+ }
+ for(let j=0;j<(home&&!mobile?12:groups.length);j++){
+  const g=groups[j]
+  const dx=g.x*width*spread,dy=g.y*height*spread
+  const theta=angle*g.depth+.036*Math.sin(now*.21+g.x*20)
+  const px=x+Math.cos(theta)*dx-Math.sin(theta)*dy
+  const py=cy+Math.cos(theta)*dy+Math.sin(theta)*dx
+  constellation(g,px,py,size*spread*g.depth,theta,strength)
+ }
+}
+function rock(d,x,y,r,angle,a){
+ const cos=Math.cos(angle)*r,sin=Math.sin(angle)*r
+ sky.save()
+ sky.transform(cos,sin,-sin,cos,x,y)
+ sky.globalAlpha=clamp(a)
+ sky.beginPath()
+ for(const [x,y] of d.rock)sky.lineTo(x,y)
+ sky.closePath();sky.fill()
+ sky.fillStyle=air;sky.globalAlpha=.29*a
+ sky.beginPath();sky.moveTo(.14,-.21)
+ for(let j=1;j<=4;j++)sky.lineTo(...d.rock[j])
+ sky.fill()
+ sky.globalAlpha=.13*a
+ sky.beginPath();sky.moveTo(.14,-.21)
+ for(let j=4;j<=6;j++)sky.lineTo(...d.rock[j])
+ sky.fill()
+ sky.restore()
+}
+function transit(p){
+ const i=Math.min(4,Math.floor(p)),t=p-i
+ const travel=Math.sin(t*Math.PI)**2
+ if(travel<.003)return
+ const {mist,grit}=corridors[i]
+ const slope=i%2?-1:1
+ const cx=(.50+.165*slope*Math.sin((t-.51)*5.2))*W
+ const cy=(.45+.148*Math.sin(t*Math.PI*1.66+i*1.4))*H
+ const radius=mobile?Math.min(H*.79,W*1.59):Math.min(W*.83,H*1.5)
+ const roll=slope*(t-.5)*1.18
+ const cos=Math.cos(roll),sin=Math.sin(roll)
+ const zoom=.35*t+.65*ease(t)
+ const streak=travel*travel*wake
+ const cloudy=i===1||i===3
+ // A stream of powder seen nearly edge-on, banking as the camera passes.
+ const tilt=slope*(mobile?-.93:-.39)+roll*.68
+ const c=Math.cos(tilt),s=Math.sin(tilt)
+ for(let k=0;k<(mobile?405:mist.length);k++){
+  const d=mist[k],z=d.z-zoom*.74,m=radius/z
+  const x=cx+(d.x*c-d.y*s)*m,y=cy+(d.y*c+d.x*s)*m
+  dot(x,y,Math.min(2,d.size*.72/z)*unit,(cloudy?1.64:.89)*travel*d.a*ease((z-.12)/.42))
+ }
+ // An intervening constellation comes close enough to see the whole
+ // asterism slide past, then recedes towards the outgoing sun.
+ const groups=systems[i+1].groups
+ const span=Math.min(W*(mobile ? .00265:.00168),H*.0031)
+ const tiltNear=slope*(t-.5)*1.23
+ const weight=travel
+ const crossing=mobile ? .35:.46
+ constellation(groups[(i*3)%10],W*(.5+(.5-t)*.93),H*(crossing+.106*slope),
+  span*(.55+.7*t),tiltNear,.96*weight)
+ constellation(groups[11-i],W*(.44+(.5-t)*.49),H*(crossing-.139*slope),
+  span*(.49+.36*t),-.34+roll*.5,.7*weight)
+ for(let k=0;k<(mobile?332:grit.length);k++){
+  const d=grit[k],z=d.z-zoom
+  if(z<=.065)continue
+  const m=radius/z,dx=(d.x*cos-d.y*sin)*m,dy=(d.y*cos+d.x*sin)*m
+  const x=cx+dx,y=cy+dy
+  if(x< -105||x>W+105||y< -105||y>H+105)continue
+  const a=travel*d.a*ease((z-.065)/.235)
+  const r=d.size*unit/z
+  if(d.rock){
+   if(cloudy&&k%4!==0)continue
+   rock(d,x,y,r*(mobile ? .58:1),i+d.spin*t+roll,a)
+  }else{
+   const trail=Math.min(.193,.042/z)*streak
+   if(Math.abs(trail)>.004){
+    sky.globalAlpha=.48*a*Math.min(1,Math.abs(wake)*3);sky.lineWidth=Math.min(1.6,r)*.94
+    sky.beginPath();sky.moveTo(x,y)
+    sky.lineTo(x-(dx-dy*z*.46*slope)*trail,y-(dy+dx*z*.46*slope)*trail);sky.stroke()
    }
-   return
+   dot(x,y,Math.min(2.35,r),a)
   }
-  const retreatX=mobile?.50+side*.337:.5+side*.27
-  const retreatY=mobile?.177:.18
-  const x=mix(mainX,retreatX,passing)+side*leaving*.092
-  const y=mix(mainY,retreatY,passing)-leaving*.11
-  const distance=1/(1+(mobile?5.8:6.5)*ease(age))
-  stamp(route[n],x,y,size*distance*(1-.78*leaving),(1-.28*passing)*(1-leaving))
  }
- if(p<1.86){
-  const behind=ease((p-1)*2.75),rise=ease((p-.4)/.6)
-  stamp('earth',mobile?.148:.543,mix(.86,mobile?.44:.718,rise)-.13*behind,scale*mix(.14,mobile?.085:.052,rise)*(1-.8*behind),ease((p-.57)/.3)*.87*(1-behind))
+}
+// Soft, text-sized clearings preserve space between letters. They travel
+// with the caption opacity, never as rectangular backplates.
+let clearings=[]
+function clearType(i,alpha){
+ if(alpha===0)return
+ const {cx,cy,rx,ry}=clearings[i]
+ sky.save()
+ sky.translate(cx,cy);sky.scale(rx,ry)
+ const g=sky.createRadialGradient(0,0,.16,0,0,1)
+ const color=light?'255,255,255':'9,9,10'
+ g.addColorStop(0,air);g.addColorStop(.48,'rgba('+color+',.96)')
+ g.addColorStop(.72,'rgba('+color+',.69)');g.addColorStop(1,'rgba('+color+',0)')
+ sky.fillStyle=g
+ sky.globalAlpha=alpha
+ sky.fillRect(-1,-1,2,2)
+ sky.restore()
+}
+function fly(p,i,opacity){
+ if(!sky)return
+ light=root.classList.contains('dawn')
+ air=light?'#fff':'#09090a';tone=light?'#111115':'#fafafa'
+ sky.setTransform(path.width/W,0,0,path.height/H,0,0)
+ sky.globalAlpha=1;sky.fillStyle=air;sky.fillRect(0,0,W,H)
+ sky.fillStyle=sky.strokeStyle=tone
+ for(let j=0;j<(mobile?155:distanceStars.length);j++){
+  const d=distanceStars[j]
+  const x=W*((d.x-.096*p*d.z+1.45)%1.3-.15)
+  const y=H*(d.y+.061*Math.sin(d.z*6+p*2))
+  dot(x,y,d.s*unit*.67,d.a)
  }
- for(let n=1;n<=5;n++)world(n)
- // The closer a cloud is, the sooner the camera passes it.
- function clouds(name,centre,width,top,alpha){
-  const height=width*tiles[name][3]/tiles[name][2]
-  if(top>=1||alpha<.004)return
-  stamp(name,centre,top+height/(2*h),width,alpha*(day?1:.50))
+ const first=Math.max(0,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
+ for(let j=first;j<=last;j++){
+  const star=project(j,p)
+  system(j,p,star)
  }
- if(p<1.19){
-  const a=ease(p/1.19),b=ease(p/.92),c=ease(p/.61)
-  const breadth=Math.max(w*1.12,h*1.27)
-  const ratio=breadth/w
-  const base=h<245?.772:.741
-  if(!mobile){
-   const distant=Math.max(w*1.04,h*1.25)
-   clouds('cream',.5,distant,Math.max(.705,1-.204*distant/h)+.31*a,.62*(1-a))
-  }
-  clouds('amber',.267+ratio*.208-.15*a,breadth*(1+a*.28),base+.274*a,1)
-  clouds('cream',.912-ratio*.36+.28*b,breadth*(1.09+.42*b),base+.018+.264*b,1)
-  clouds('cream',.5-ratio*(mobile?.236:.518)-.48*c,breadth*(1.52+c*.73),.85+.17*c,.99)
+ transit(p)
+ clearType(i,opacity)
+ for(let j=first;j<=last;j++){
+  const {x,y,s,q}=project(j,p)
+  const fade=1-ease((Math.abs(q)-.78)/.68)
+  if(!fade)continue
+  const r=sunRadius()
+  sun(x,y,r*(.102+.898*s)*(.987+.013*Math.sin(now*1.4+j)),fade*(.5+s*.5))
  }
  sky.globalAlpha=1
 }
-let camera=null,lastFrame=0
+
+let camera=null,lastFrame=0,idle=0,shown=-1,wake=0
 function paint(time=performance.now()){
  ticket=0
  const actual=clamp(scrollY/(step*5))*5
  const target=still?Math.round(actual):actual
- const delta=Math.min(34,Math.max(1,time-lastFrame))
+ const delta=Math.min(40,Math.max(1,time-lastFrame))
  lastFrame=time
- if(still||camera===null||Math.abs(target-camera)<.001)camera=target
+ const before=camera
+ if(flight){
+  const {from,to,start,duration}=flight,t=clamp((time-start)/duration)
+  camera=mix(from,to,ease(t))
+  scrollTo(0,Math.round(camera*step))
+  if(t===1)flight=null
+  update()
+ }else if(still||camera===null||Math.abs(target-camera)<.00015)camera=target
  else{
-  camera+=(target-camera)*(1-Math.exp(-delta/42))
+  // Integrate using elapsed time, including on high-refresh displays. Stay close
+  // to native scroll even across large flings.
+  const stepSize=(target-camera)*(1-Math.exp(-delta/74))
+  camera+=Math.sign(stepSize)*Math.min(Math.abs(stepSize),delta*.018)
   update()
  }
+ if(!still)now+=delta*.001
+ const velocity=before===null?0:(camera-before)*1000/delta
+ wake=still?0:mix(wake,Math.max(-1,Math.min(1,velocity*.9)),1-Math.exp(-delta/52))
+ if(Math.abs(wake)>.01)update()
  const p=camera
- // A small dead zone avoids flickering when the wheel rests on a boundary.
- const n=current<0||Math.abs(current-p)>.53?Math.round(p):current
+ const n=Math.round(p),alpha=still?1:1-ease((Math.abs(n-p)-.216)/.279)
  if(current!==n){
+  if(current>=0)cards[current].style.opacity=''
   cards.forEach((card,i)=>{card.inert=i!==n})
   chapter(n)
  }
- counter.style.setProperty('--pos',((p+1)/6).toFixed(3))
- root.classList.toggle('low',p<.25)
- glints.style.opacity=String(1-ease(p/.68))
- glints.hidden=p>=.68
- fly(p)
+ if(before!==camera||shown!==alpha||!cards[n].style.opacity){
+  shown=alpha
+  cards[n].style.opacity=alpha.toFixed(4)
+  cards[n].style.pointerEvents=alpha<.12?'none':''
+  counter.style.setProperty('--pos',((p+1)/6).toFixed(3))
+ }
+ fly(p,n,alpha)
+ if(!ticket&&!still&&!document.hidden&&!dialog.open&&!press?.start)idle=setTimeout(update,39)
 }
-
-function update(){if(!ticket)ticket=requestAnimationFrame(paint)}
+function update(){
+ clearTimeout(idle)
+ if(!ticket)ticket=requestAnimationFrame(paint)
+}
 function size(){
- W=innerWidth;step=sections[0].offsetHeight;H=step;mobile=matchMedia('(max-aspect-ratio:1/1)').matches
+ if(innerWidth!==W)takeover()
+ W=innerWidth;step=sections[0].offsetHeight;H=innerHeight;mobile=matchMedia('(max-aspect-ratio:1/1)').matches
  stops=sections.map(el=>el.offsetTop)
- const scale=Math.min(.57,(mobile?454:706)/Math.max(W,H))
+ unit=Math.min(1.28,Math.max(.76,Math.min(W/860,H/770)))
+ const scale=Math.min(devicePixelRatio||1,2,1872/Math.max(W,H))
  const width=Math.round(W*scale),height=Math.round(H*scale)
  if(path.width!==width||path.height!==height){path.width=width;path.height=height}
+ clearings=cards.map((el,i)=>{
+  const title=el.querySelector(i?'h2':'h1').getBoundingClientRect()
+  const b=el.getBoundingClientRect(),w=i?Math.min(title.width,mobile?340:W*.315):title.width
+  return {cx:i&&!mobile?title.left+w*.426:W/2,cy:(title.top+b.bottom)*.5,
+   rx:i?w*.97:Math.max(w*.887,230),ry:Math.max((b.bottom-title.top)*.983,118)}
+ })
  update()
 }
 window.addEventListener('scroll',update,{passive:true})
 window.addEventListener('resize',size,{passive:true})
 window.addEventListener('pageshow',size)
 window.addEventListener('load',size)
+document.addEventListener('visibilitychange',update)
+dialog.addEventListener('close',update)
+
 const layer=$('#burst'),pen=layer.getContext('2d')
-let press=null,animation=0,timer=0,ticks=0,points
+const points=[]
+let press=null,animation=0,timer=0,collecting=false
 function end(){
  cancelAnimationFrame(animation);animation=0;press=null;scene.style.opacity='';layer.hidden=true
  layer.width=layer.height=1
+ update()
 }
 function cancelPress(){clearTimeout(timer);if(press)end()}
+// The long-press effect samples this frame's stars and uses the very same
+// sun, so a press never spawns a second sky or a sun over the wordmark.
 function draw(t){
  if(!press)return
- const age=press.fire?Math.max(0,t-press.fire):0,progress=press.fire?press.power:ease((t-press.start)/1150)
+ const age=press.fire?Math.max(0,t-press.fire):0
+ const progress=press.fire?press.power:ease((t-press.start)/1150)
  if(age>1050){end();return}
  animation=requestAnimationFrame(draw)
- if(t-ticks<19)return
- ticks=t
- const endFade=1-ease(age/970),energy=progress*endFade
- const x=layer.width/2,y=layer.height/2
- scene.style.opacity=String(1-.91*energy)
- pen.clearRect(0,0,x*2,y*2)
- const swell=press.fire?Math.sin(clamp(age/960)*Math.PI):0
- pen.fillStyle='#fff';pen.globalAlpha=clamp(energy*4)
+ const energy=progress*(1-ease(age/980))
+ const {x,y}=press.star
+ const blend=ease(energy*4)
+ scene.style.opacity=String(1-blend)
+ pen.clearRect(0,0,W,H)
+ const swell=press.fire?Math.sin(clamp(age/960)*Math.PI)*progress:0
+ const disk=1-.86*swell
+ pen.fillStyle=tone
  for(let k=0;k<points.length;k+=4){
   const a=points[k],r=points[k+1],z=points[k+2]
-  const dist=r*(1-progress)+swell*(.2+r)
-  const theta=a+progress*(5.7-2*r)+age*.00065
-  const dx=x+Math.cos(theta)*dist*y*1.22,dy=y+Math.sin(theta)*dist*y*(1-.79*swell)
-  const id=k>>2
-  if(id%4===0){
-   pen.fillStyle=id%8?'#d3dafa':'#ffe7b8'
-   const side=Math.max(1,Math.round(z*(1+swell))),l=side*2
-   const px=Math.floor(dx),py=Math.floor(dy+swell*age*.055)
-   pen.fillRect(px,py,l,side);pen.fillRect(px-1,py+side,l,side)
-   pen.fillStyle='#fff'
-  }else pen.fillRect(Math.floor(dx),Math.floor(dy),Math.ceil(z),Math.ceil(z))
+  const dist=r*(1-progress)+swell*(.19*H+r)
+  const theta=a+progress*(5.7-2.1*r/H)+age*.00065
+  const dx=x+Math.cos(theta)*dist,dy=y+Math.sin(theta)*dist*disk
+  pen.globalAlpha=blend*clamp(points[k+3]+.15*swell)
+  pen.fillRect(dx-z,dy-z,z*2,z*2)
  }
- const sunSize=(4+12*progress+28*swell)*endFade
- pen.globalAlpha=clamp(energy*5)
- for(let row=-6;row<=6;row++){
-  const block=Math.max(1,Math.round(sunSize/6)),width=Math.round(Math.sqrt(39-row*row))
-  pen.fillStyle='#fff1bf';pen.fillRect(x-width*block,y+row*block,2*width*block,block)
-  pen.fillStyle='#fff';pen.fillRect(x-(width-2)*block,y+row*block,2*(width-2)*block,block)
- }
+ const sunSize=press.radius*(1+progress*.59+swell*.6)
+ const halo=pen.createRadialGradient(x,y,0,x,y,sunSize*(4+3*swell))
+ halo.addColorStop(0,'#ffbc00bc');halo.addColorStop(1,'#ffbc0000')
+ pen.fillStyle=halo;pen.globalAlpha=blend;pen.fillRect(0,0,W,H)
+ pen.fillStyle=light?'#ffbe00':'#ffcb31'
+ pen.beginPath();pen.arc(x,y,sunSize,0,TAU);pen.fill()
+ if(progress===1&&!press.fire)cancelAnimationFrame(animation)
 }
 window.addEventListener('pointerdown',e=>{
- if(still||dialog.open||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,dialog')){cancelPress();return}
+ if(still||dialog.open||!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,dialog')){cancelPress();return}
  cancelPress()
  press={x:e.clientX,y:e.clientY,id:e.pointerId,start:0,fire:0}
  timer=setTimeout(()=>{
-  if(!press)return
-  const ratio=Math.min(1,1150/Math.max(W,H));layer.width=W*ratio;layer.height=H*ratio;layer.hidden=false
-  if(!points)points=Float32Array.from({length:480*4},(_,i)=>i%4===0?Math.random()*6.283:i%4===1?Math.sqrt(Math.random())*1.75:i%4===2?Math.random()*1.8+.55:0)
+  if(!press||current<0)return
+  const ratio=Math.min(1.6,1490/Math.max(W,H))
+  layer.width=W*ratio;layer.height=H*ratio;layer.hidden=false
+  pen.setTransform(layer.width/W,0,0,layer.height/H,0,0)
+  press.star=project(current,camera)
+  press.radius=sunRadius()*(.102+.898*press.star.s)
+  points.length=0
+  collecting=true
+  fly(camera,current,shown)
+  collecting=false
   press.start=performance.now();animation=requestAnimationFrame(draw)
  },420)
 },{passive:true})
@@ -287,9 +509,11 @@ window.addEventListener('pointerup',e=>{
  if(!press||press.fire||e.pointerId!==press.id)return
  if(!press.start){cancelPress();return}
  press.fire=performance.now();press.power=ease((press.fire-press.start)/1150)
+ cancelAnimationFrame(animation)
  if(press.power<.012)end()
+ else animation=requestAnimationFrame(draw)
 },{passive:true})
-for(const name of ['pointercancel','blur','pagehide','scroll'])window.addEventListener(name,cancelPress,{passive:true})
+for(const name of ['pointercancel','blur','pagehide','scroll','resize'])window.addEventListener(name,cancelPress,{passive:true})
 document.addEventListener('visibilitychange',cancelPress)
 $('#motion').onclick=()=>preference(!still)
 motion.addEventListener?.('change',()=>preference(motion.matches))
