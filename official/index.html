@@ -3,122 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#faf9f6">
-<title>HolaPickle · 离线西班牙语学习与词典</title>
-<meta name="description" content="试试 HolaPickle 的单词推送、听写复习、动词变位和星空字典。了解用法，下载 Android 版。">
-<meta property="og:title" content="HolaPickle · 听见西语">
-<meta property="og:description" content="翻一张词卡，听一句西语。离线学单词、练听写、查变位。">
+<meta name="theme-color" content="#09090a">
+<title>HolaPickle · 西班牙语</title>
+<meta name="description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写复习、动词变位和离线字典。">
+<meta property="og:title" content="HolaPickle · 西班牙语学习">
+<meta property="og:description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写复习、动词变位和离线字典。">
+<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg?v=onesun1">
 <meta property="og:url" content="https://pickle233333.github.io/holapickle/official/">
 <link rel="icon" href="assets/sun.svg">
-<link rel="stylesheet" href="folio.css?v=shore3">
-<script>try{if(localStorage.getItem('hpOrbitTheme')==='1')document.documentElement.className='night'}catch{}</script>
-<script src="prints.js" defer></script>
-<script src="folio.js?v=shore3" defer></script>
-<link rel="stylesheet" href="orbit.css?v=shore3">
-<script src="lexicon.js?v=shore3" defer></script>
-<script src="coast.js?v=shore3" defer></script>
-<script src="orbit.js?v=shore3" defer></script>
+<link rel="preload" href="assets/logo.svg" as="image">
+<link rel="stylesheet" href="journey.css?v=sky6">
+<script>try{if(localStorage.getItem('hpSkyNight')==='0')document.documentElement.classList.add('dawn')}catch{}</script>
+<script src="journey.js?v=sky6" defer></script>
 </head>
-<body id="top">
-<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></symbol>
-<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></symbol>
-<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 1 2 1h12q2 0 2-1v-3"/></symbol>
-<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 9q3 3 0 6m3-9q5 6 0 12"/></symbol>
+<body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="2.5"/></symbol>
+ <symbol id="playSymbol" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></symbol>
 </svg>
-<header><nav class="wrap" aria-label="官网导航">
-<a href="#top" class="brand"><img src="assets/logo.svg" alt="HolaPickle"></a>
-<div class="links"><a href="#listen">试听</a><a href="#words">词卡</a><a href="#practice">温习</a><a href="#sky">字典</a></div>
-<div class="tools"><button id="shelf" aria-label="打开收藏词本"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></svg><b hidden></b></button><button id="theme" aria-label="切换深浅色"><svg><use href="#moon"/></svg></button><a class="pill" href="#get">下载</a></div>
-</nav></header>
+<div class="universe" aria-hidden="true">
+ <canvas id="voyage"></canvas>
+</div>
+<canvas id="burst" aria-hidden="true" hidden></canvas>
+<header>
+ <a id="homeLink" aria-label="返回首页" href="#home"><img src="assets/logo.svg" alt="HolaPickle"></a>
+ <nav aria-label="功能导航" id="chapters">
+ <a href="#study">单词推送</a><a href="#review">释义温习</a><a href="#listen">听写复习</a><a href="#verb">动词变位</a><a href="#sky">星空字典</a>
+ </nav>
+ <div class="settings">
+  <button id="theme" aria-label="切换到深色模式"><svg><use href="#day"/></svg></button>
+  <button id="browse" aria-label="功能导航" aria-controls="chapters" aria-expanded="false"><svg><use href="#menu"/></svg></button>
+ </div>
+</header>
 <main>
-<section class="flight" aria-label="星空试听">
-<div class="space">
-<div id="view" aria-hidden="true"><canvas id="daylight"></canvas><canvas id="nightfall"></canvas></div>
-<canvas id="space" aria-hidden="true"></canvas>
-<div id="constellation"></div>
-<div class="greeting">
-<h1 lang="es"><button data-term="hola">¡Hola!</button></h1><p>听见西班牙语</p>
-<a href="#listen" class="into">滑动试听 <svg><use href="#next"/></svg></a>
-</div>
-<div class="timeStrip"><svg><use href="#sun"/></svg><input type="range" min="0" max="100" value="0" aria-label="调整海岸昼夜光线"><svg><use href="#moon"/></svg></div>
-<div id="disc" role="group" aria-label="左右拖动星环切换单词，松手听音"></div>
-<button id="core" aria-label="播放西语，进入音频环"><svg viewBox="0 0 20 20"><path d="M5 3.8Q5 2 7 3L17 9Q19 10 17 11L7 17Q5 18 5 16Z" fill="currentColor" stroke="none"/></svg></button>
-<div class="audition" inert>
-<div class="earTitle">听写复习</div>
-<div id="cue" role="group" aria-label="听写方式"><button aria-pressed="true">先看西语</button><button aria-pressed="false">盲听</button><button aria-pressed="false">先看中文</button></div>
-<div class="word" aria-live="polite"></div>
-<div class="transport">
-<button class="round prevVoice" aria-label="上一个音频"><svg class="back"><use href="#next"/></svg></button>
-<button class="pill playVoice"><svg><use href="#sound"/></svg>听发音</button>
-<button class="round nextVoice" aria-label="下一个音频"><svg><use href="#next"/></svg></button>
-</div>
-<button id="answer">查看答案</button>
-<div class="tip">左右拨动星环，松手试听</div>
-</div>
-</div>
-<div id="listen"></div>
-</section>
-<section class="journey" id="words">
-<div class="stage">
-<div class="intro">
-<h2>插画词卡</h2>
-<p>左右滑动，点词查义。</p>
-</div>
-<div id="fan" role="group" aria-label="插画词卡，左右滑动切换，轻点当前卡片查词"></div>
-<div class="controls">
-<button id="prev" class="round" aria-label="上一张"><svg class="back"><use href="#next"/></svg></button>
-<button id="read" class="pill"><svg><use href="#sound"/></svg>听发音</button>
-<button id="nextCard" class="round" aria-label="下一张"><svg><use href="#next"/></svg></button>
-</div>
-<a class="scroll" href="#book">试试单词推送 <svg><use href="#next"/></svg></a>
-<div class="bookcopy wrap" inert>
-<div><div class="tag">单词推送 <span class="lights"></span></div>
-<div id="sample" aria-live="polite"></div>
-<small>轻点例句里的任意西语单词查词。</small>
-</div>
-</div>
-</div>
-<div id="book"></div>
-</section>
-<section id="practice"><div class="wrap split">
-<div class="steps">
-<h2>温习</h2>
-<div id="modes" role="group" aria-label="选择练习"><button aria-pressed="true">选释义</button><button aria-pressed="false">听写复习</button><button aria-pressed="false">动词变位</button></div>
-<p id="instructions"></p>
-<small>网页演示 · 部分功能以 iOS 测试版为例</small>
-</div>
-<div class="device"><div id="demo"></div></div>
-</div></section>
-<section class="skysection" id="sky"><div class="wrap">
-<h2>星空字典</h2>
-<p>轻点星星选词，再点一次查词。</p>
-<div class="search"><input type="search" placeholder="搜索演示词，如 mar、海" aria-label="搜索演示词"><div id="matches" hidden></div></div>
-<div class="universe">
-<div id="cosmos"></div>
-<div class="divider" aria-hidden="true"><span>‹　›</span></div>
-<input id="split" type="range" min="0" max="100" value="57" aria-label="拖动分界线比较昼夜星空">
-<div id="meaning" role="status">拖动分界线，切换昼夜</div>
-</div>
-</div></section>
-<section id="guide" class="wrap">
-<h2>使用指南</h2>
-<details><summary>怎样开始每天的学习？</summary><p>第一次打开时，按自己的水平选等级，或按正在学习的教材选词。刚入门可以从 A1 开始，在「设置」里选好每天的目标。学完当前等级后，应用会接着推送下一等级的词。</p></details>
-<details><summary>为什么同一个词会出现三次？</summary><p>第一次结合例句理解，第二次试着回想，第三次遮住释义确认。每次点「认识」，一盏灯会亮起，中间穿插两三个词。三盏灯全亮，这个词就进入后续温习。忘了就如实标记，重新积累三次。</p></details>
-<details><summary>例句里还有生词，怎么查？</summary><p>直接点例句中的西语词，打开词条，查看释义和用法。点「加入词本」就能留到以后练。也可以去「字典」输入西语搜索，放大星空，点亮单词后再点一次打开它。</p></details>
-<details><summary>怎样练听写和比较变位？</summary><p>在「温习」进入「听写复习」，点「开始」。先看中文默写西语，或先看西语回忆中文。熟悉之后，选「盲听」，听完再核对。上下拨动选词，拖动下方圆点快速定位。</p><p>查一个动词，展开变位对照，进入全部时态。点列头换时态，沿同一行比较同一个人称，点变位听发音。</p></details>
-<details><summary>怎样管理词本和备份进度？</summary><p>在词本中核对拍照识别或文件导入的单词，再保存。点词数旁的按钮切换视图，长按词卡可暂停温习或移出词本。学习记录保存在本机，无需登录。换机或卸载前，在设置里选「导出本机备份」，将文件另存到安全的位置。导入前先备份当前进度。</p></details>
-<details><summary>试听录音来自哪里？</summary><p>单词使用 HolaPickle 公开版的真人录音和 Piper 合成语音。真人录音来自 Lingua Libre 与 Wikimedia Commons，经剪裁、音量调整和 MP3 转码，部分由 LaLista 整理。各段原始录音及改编沿用所列许可。例句优先使用浏览器朗读。</p><div id="credits"></div></details>
-</section>
-<section id="get"><img src="assets/logo.svg" alt="HolaPickle">
-<a class="pill" href="https://github.com/Pickle233333/holapickle/releases/download/v10.28.5/HolaPickle-10.28.5.apk"><svg><use href="#download"/></svg>下载 Android 版</a>
-<p>10.28.5　·　Android 8.0 及以上　·　约 252 MB</p>
-<small>iOS 敬请期待</small>
-</section>
+ <section id="home">
+  <div class="station"><div class="copy intro">
+   <h1 class="logo"><img src="assets/logo.svg" alt="HolaPickle" fetchpriority="high"></h1>
+   <a class="get" href="https://github.com/Pickle233333/holapickle/releases/download/v10.28.5/HolaPickle-10.28.5.apk"><svg><use href="#download"/></svg>下载 Android 版</a>
+   <p class="note">v10.28.5 <span>·</span> iOS 敬请期待</p>
+  </div></div>
+ </section>
+ <section id="study">
+  <div class="station"><div class="copy left" inert>
+   <h2>单词推送</h2>
+   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+  </div></div>
+ </section>
+ <section id="review">
+  <div class="station"><div class="copy right" inert>
+   <h2>释义温习</h2>
+   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+  </div></div>
+ </section>
+ <section id="listen">
+  <div class="station"><div class="copy left" inert>
+   <h2>听写复习</h2>
+   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+  </div></div>
+ </section>
+ <section id="verb">
+  <div class="station"><div class="copy right" inert>
+   <h2>动词变位</h2>
+   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+  </div></div>
+ </section>
+ <section id="sky">
+  <div class="station"><div class="copy left" inert>
+   <h2>星空字典</h2>
+   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+  </div></div>
+ </section>
 </main>
-<footer class="wrap"><span>© HolaPickle</span><a href="privacy.html">隐私政策</a><a href="mailto:suanhuanggua233@gmail.com">提意见 ↗</a><a href="#top">回到顶部 ↑</a></footer>
-<dialog id="entry" aria-label="西语词典"><div class="sheet"><div class="sheetbar"><button class="round close" aria-label="关闭">×</button><button id="goBack" hidden>‹ 返回</button><button id="save" class="pill">加入词本</button></div><article id="definition"></article></div></dialog>
-<dialog id="collection" aria-label="我的词本"><div class="sheet"><div class="sheetbar"><h3>我的词本</h3><button class="round close" aria-label="关闭词本">×</button></div><div id="saved"></div><small>仅保存在当前浏览器，与手机 App 独立。</small></div></dialog>
-<div id="toast" role="status"></div>
-</body></html>
+<nav class="track" aria-label="章节位置"></nav>
+<footer>
+ <div class="foot-left"><div class="legal"><a href="privacy.html">隐私政策</a><a href="mailto:suanhuanggua233@gmail.com">反馈</a></div><span class="counter" aria-hidden="true"><b>00</b><span></span>05</span></div>
+ <a id="explore" href="#study"><span>向下探索</span><svg><use href="#up"/></svg></a>
+ <button id="motion" aria-label="暂停动画"><svg><use href="#pause"/></svg></button>
+</footer>
+<dialog aria-labelledby="title" id="trial">
+ <div class="dialogbar"><h2 id="title"></h2><button id="cross" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+ <div id="panel"></div>
+ <details id="source"><summary>发音来源</summary><div id="attribution"></div></details>
+</dialog>
+</body>
+</html>

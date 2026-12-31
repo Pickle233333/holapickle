@@ -22,14 +22,28 @@ function themes(){
  $('meta[name=theme-color]').content=dawn?'#ffffff':'#09090a'
 }
 themes()
+// A non-interactive copy of the previous sky fades away. Input stays live.
+let previousSky
 $('#theme').onclick=()=>{
- const on=root.classList.toggle('dawn');themes();update()
+ previousSky?.remove()
+ if(!still&&sky&&path.width){
+  const snapshot=document.createElement('canvas')
+  snapshot.width=path.width;snapshot.height=path.height
+  snapshot.className='previousSky'
+  snapshot.getContext('2d').drawImage(path,0,0)
+  scene.append(snapshot)
+  previousSky=snapshot
+  snapshot.animate([{opacity:1},{opacity:0}],{duration:340,easing:'ease-in-out'}).onfinish=()=>snapshot.remove()
+ }
+ const on=root.classList.toggle('dawn');themes()
+ if(camera!==null)fly(camera,current,shown)
+ update()
  try{localStorage.hpSkyNight=on?'0':'1'}catch{}
 }
 function preference(value){
  still=value
  if(still)takeover()
- icon($('#motion'),value?'play':'pause')
+ icon($('#motion'),value?'playSymbol':'pause')
  $('#motion').setAttribute('aria-label',value?'开启动画':'暂停动画')
  root.classList.toggle('still',value);cancelPress();update()
 }
@@ -60,13 +74,31 @@ document.addEventListener('keydown',e=>{
  if(direction){e.preventDefault();if(!e.repeat)navigate(current+direction)}
  else if(['Home','End',' '].includes(e.key))takeover()
 })
-for(const button of all('.peek'))button.addEventListener('click',()=>{
- const chapter=button.closest('section')
+// Keep the lessons off the critical path of the sky.
+let tutor
+async function tryLesson(chapter){
+ if(dialog.open)return
+ takeover()
  $('#title').textContent=chapter.querySelector('h2').textContent
- $('.example .overline').textContent=chapter.querySelector('.overline').textContent
- $('.example .desc').textContent=chapter.querySelector('.desc').textContent
- const img=$('.example img');img.alt=$('#title').textContent+' · Android 版画面';img.src='assets/'+chapter.id+'.webp'
+ const panel=$('#panel')
+ panel.textContent='…'
  dialog.showModal()
+ try{
+  tutor??=await import('./trial.js?v=sky6')
+  if(dialog.open)tutor.start(chapter.id)
+ }catch(err){
+  panel.textContent='暂时无法加载，请稍后重试。'
+  console.error(err)
+ }
+}
+for(const button of all('.peek')){
+ const chapter=button.closest('section')
+ button.setAttribute('aria-label','体验'+chapter.querySelector('h2').textContent)
+ button.onclick=()=>tryLesson(chapter)
+}
+dialog.addEventListener('close',()=>{
+ tutor?.stop()
+ $('#source').open=false
 })
 $('#cross').onclick=()=>dialog.close()
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
@@ -84,7 +116,7 @@ function chapter(i){
 
 // One camera, in units of a chapter. Stars and asteroid positions are seeded
 // once. Moving backwards retraces the same field, even midway through a pass.
-const path=$('#voyage'),sky=path.getContext('2d')
+const path=$('#voyage'),sky=path.getContext('2d',{alpha:false})
 const TAU=Math.PI*2
 let seed=5731
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -194,12 +226,12 @@ function sun(x,y,r){
  sky.globalAlpha=1;sky.fillStyle=falloff
  sky.fillRect(x-r*4,y-r*4,r*8,r*8)
  const halo=sky.createRadialGradient(x,y,r*.36,x,y,r*4.25)
- halo.addColorStop(0,light?'#ffcd3299':'#ffb4257a')
- halo.addColorStop(.28,light?'#ffcc3656':'#ffba253c')
- halo.addColorStop(.66,'#ffc11a16');halo.addColorStop(1,'#ffc11a00')
+ halo.addColorStop(0,light?'#14141459':'#ffffffaa')
+ halo.addColorStop(.28,light?'#1515152b':'#ffffff42')
+ halo.addColorStop(.66,'#92929213');halo.addColorStop(1,'#92929200')
  sky.fillStyle=halo
  sky.fillRect(x-r*4.3,y-r*4.3,r*8.6,r*8.6)
- sky.fillStyle=light?'#ffbe00':'#ffcb31'
+ sky.fillStyle=light?'#161616':'#ffffff'
  sky.beginPath();sky.arc(x,y,r,0,TAU);sky.fill()
  sky.fillStyle=tone
 }
@@ -470,6 +502,13 @@ function fly(p,i,opacity){
   const y=H*(d.y+.061*Math.sin(d.z*6+p*2))
   dot(x,y,d.s*unit*.67,d.a)
  }
+ if(mobile&&p<.85){
+  const fade=1-ease(p/.85)
+  for(let j=0;j<88;j++){
+   const d=distanceStars[j]
+   dot(W*d.x,H*(.70+.25*d.y)+Math.sin(now*.25+j)*2,d.s*.62,fade*d.a*.82)
+  }
+ }
  const origin=solarOrigin(p)
  const first=Math.max(1,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
  starField(0,origin)
@@ -484,6 +523,7 @@ function fly(p,i,opacity){
 let camera=null,lastFrame=0,idle=0,shown=-1,wake=0
 function paint(time=performance.now()){
  ticket=0
+ if(document.hidden||dialog.open||press?.start)return
  const actual=clamp(scrollY/(step*5))*5
  const target=still?Math.round(actual):actual
  const delta=Math.min(40,Math.max(1,time-lastFrame))
@@ -585,19 +625,20 @@ function draw(t){
  }
  const sunSize=press.radius*(1+progress*.59+swell*.6)
  const halo=pen.createRadialGradient(x,y,0,x,y,sunSize*(4+3*swell))
- halo.addColorStop(0,'#ffbc00bc');halo.addColorStop(1,'#ffbc0000')
+ halo.addColorStop(0,'#aaaaaab0');halo.addColorStop(1,'#aaaaaa00')
  pen.fillStyle=halo;pen.globalAlpha=blend;pen.fillRect(0,0,W,H)
- pen.fillStyle=light?'#ffbe00':'#ffcb31'
+ pen.fillStyle=light?'#161616':'#ffffff'
  pen.beginPath();pen.arc(x,y,sunSize,0,TAU);pen.fill()
  if(progress===1&&!press.fire)cancelAnimationFrame(animation)
 }
 window.addEventListener('pointerdown',e=>{
- if(still||dialog.open||!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,dialog')){cancelPress();return}
+ if(dialog.open||!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,dialog')){cancelPress();return}
  cancelPress()
  press={x:e.clientX,y:e.clientY,id:e.pointerId,start:0,fire:0}
+ if(still)return
  timer=setTimeout(()=>{
   if(!press||current<0)return
-  const ratio=Math.min(1.6,1490/Math.max(W,H))
+  const ratio=Math.min(devicePixelRatio||1,1.6,1490/Math.max(W,H))
   layer.width=W*ratio;layer.height=H*ratio;layer.hidden=false
   pen.setTransform(layer.width/W,0,0,layer.height/H,0,0)
   press.star=solarOrigin(camera)
@@ -612,7 +653,16 @@ window.addEventListener('pointerdown',e=>{
 window.addEventListener('pointermove',e=>{if(press&&!press.fire&&Math.hypot(press.x-e.clientX,press.y-e.clientY)>11)cancelPress()},{passive:true})
 window.addEventListener('pointerup',e=>{
  if(!press||press.fire||e.pointerId!==press.id)return
- if(!press.start){cancelPress();return}
+ if(!press.start){
+  const tap=Math.hypot(e.clientX-press.x,e.clientY-press.y)<9
+  cancelPress()
+  if(tap&&current>0&&Math.abs(camera-current)<.21){
+   const body=project(current,camera)
+   const hit=Math.min(mobile?W*.16:W*.108,mobile?H*.106:H*.148,170)*worlds[current].scale
+   if(Math.hypot(e.clientX-body.x,e.clientY-body.y)<hit+12)tryLesson(sections[current])
+  }
+  return
+ }
  press.fire=performance.now();press.power=ease((press.fire-press.start)/1150)
  cancelAnimationFrame(animation)
  if(press.power<.012)end()

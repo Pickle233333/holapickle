@@ -71,3 +71,5 @@ const glossary = [
   ["hablaban", "", "动词 · hablar", "说，交谈", 9, 69, ""],
   ["hola", "ˈola", "感叹词", "你好，嗨", 10, 70, "CaroEspinoza"]
 ];
+
+globalThis.hpSkyTerms=glossary;
