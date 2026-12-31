@@ -1,0 +1,144 @@
+/* Two subjects: one short line and a working, pocket-sized lesson. */
+.station .copy.intro,.station .copy:not(.intro){position:absolute;top:50%;left:29%;right:auto;transform:translate(-50%,-50%);margin:0;width:39vw;max-width:none;text-align:center;padding:0}
+.station .copy.right:not(.intro){left:71%}
+.station .copy.intro{--wordmark:min(36vw,61svh,555px)}
+.station h1.logo{position:relative;transform:none}
+.motto,.hint{font-size:clamp(17px,1.4vw,24px);letter-spacing:.1em;margin:2.3svh auto 0;color:var(--sub)}
+.hint button{letter-spacing:0;text-decoration:underline;text-underline-offset:5px}
+.station .intro .get{margin-top:5svh}
+#stagePhone{position:fixed;inset:0;pointer-events:none;z-index:2}
+#handset{position:absolute;left:0;top:0;width:min(31vw,36svh,390px);aspect-ratio:.493;container-type:inline-size;pointer-events:auto;will-change:transform;color-scheme:light;user-select:none;-webkit-user-select:none}
+.bezel,.display{height:100%;position:relative}
+.bezel{padding:3.9cqw;border-radius:15.8cqw;background:linear-gradient(117deg,#ccc,#444 25%,#f8f8f8 46%,#454545 64%,#bbb 82%,#333);box-shadow:inset 0 0 .6cqw #fff9,-.7cqw .3cqw .1cqw #646465,0 5cqw 15cqw #0005}
+.bezel:before,.bezel:after{content:"";position:absolute}
+.bezel:before{inset:1.2cqw;border-radius:14.7cqw;background:#060606;box-shadow:0 0 .26cqw .12cqw #000}
+.bezel:after{left:-1.1cqw;top:23%;height:11cqw;width:1.1cqw;border-radius:.6cqw;background:linear-gradient(#bbb,#555 15%,#888 92%,#333);box-shadow:0 14cqw #777}
+.display{--paper:#fdfdfd;--type:#131315;--dim:#656568;--faint:#efeff1;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);color:var(--type);border-radius:12cqw;font:500 5cqw/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,var(--ui);text-align:center;isolation:isolate}
+.night .display{--paper:#0b0b0d;--type:white;--dim:#c7c7cc;--faint:#242426;color-scheme:dark;background:radial-gradient(ellipse at 66% 42%,#232328,transparent 62%),var(--paper)}
+.night .appbar img{filter:invert(1)}
+.display svg{width:7cqw;height:7cqw}
+.status,.appbar,.tabs{display:flex;align-items:center;justify-content:space-between}
+.status{padding:0 7cqw 0 9cqw;height:13cqw;font:600 4.3cqw/1 system-ui}
+.status svg{width:16cqw}
+.island{position:absolute;left:50%;transform:translateX(-50%);height:8cqw;width:29cqw;border-radius:9cqw;background:black}
+.island:after{content:"";position:absolute;width:3.7cqw;aspect-ratio:1;right:2.3cqw;top:2.15cqw;background:radial-gradient(circle at 35% 45%,#30304a,#080715 50%,#141419);border-radius:50%}
+.appbar{height:15cqw;padding:0 5.4cqw}
+.appbar img{width:34cqw}
+#mine{width:12cqw;height:12cqw;background:var(--faint);border-radius:50%}
+.tabs{margin:0 5.2cqw;border-radius:13cqw;background:var(--paper);padding:1.3cqw;border:.35cqw solid #9993;box-shadow:0 1.5cqw 6cqw #0001}
+.tabs button{width:33.33%;color:var(--dim);font-size:4.1cqw;flex-direction:column;gap:.6cqw;padding:1.4cqw 0;border-radius:11cqw}
+.tabs button.active,.tabs button:hover{background:var(--faint);color:var(--type)}
+.tabs button.active{font-weight:700}
+.tabs button.active svg{stroke-width:2}
+.homebar{margin:4.4cqw auto 2.7cqw;width:33cqw;height:1.3cqw;background:currentColor;border-radius:1cqw}
+#lesson{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;flex:1;min-height:0;padding:0 5cqw}
+.level{font:600 4.6cqw system-ui;display:flex;align-items:center;gap:1.6cqw;justify-content:center;margin-bottom:4cqw}
+.level i{display:block;width:1.95cqw;aspect-ratio:1;background:#ddd;border-radius:50%}
+.level i:first-child{margin-left:1cqw}
+.level i.on{background:currentColor}
+.face b{font:720 20cqw/1.17 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;display:block;letter-spacing:-.057em;overflow-wrap:anywhere;padding-right:.06em}
+.display small{font-size:5.25cqw;color:var(--dim);display:block;font-weight:400}
+.face small{margin-top:1.4cqw;font-size:5.4cqw}
+.studyCard{margin-bottom:21cqw}
+.sentence{margin-top:5cqw}
+.sentence p{font-size:6.1cqw;font-weight:570;letter-spacing:-.025em}
+.sentence small{margin-top:1.4cqw}
+.sentence button{letter-spacing:inherit;text-decoration:underline dotted #9999 .4cqw;text-underline-offset:1cqw}
+.sentence button:hover,.tenses button:hover{background:var(--faint)}
+.meaning{margin-top:6cqw}
+.meaning strong,.morning strong{display:block;font-size:6.5cqw;margin-top:1cqw}
+.morning .sentence{margin-top:1cqw}
+.morning strong{margin-top:7cqw}
+.morning button[data-lookup=vemos]{background:#171719;color:white;border-radius:1.8cqw;padding:0 .8cqw;text-decoration:none}
+.pill{border-radius:10cqw;min-height:16cqw;width:100%;color:var(--paper);background:var(--type);font-weight:600;font-size:6cqw}
+#lesson .pill{position:absolute;bottom:7cqw;width:calc(100% - 12cqw);left:6cqw}
+.pill:hover{background:#313135}
+.question{width:96%;margin-bottom:18cqw}
+.question .face{margin-bottom:8cqw}
+.question button,.wordRow{width:100%;min-height:15cqw}
+.question button{margin:1.3cqw 0;border-radius:9cqw;background:var(--faint)}
+.question button:not(:disabled):hover{background:#ddd}
+.question .correct{opacity:1;background:#dbf5e8;color:#135735}
+#response{position:absolute;bottom:11cqw}
+.wheel{position:relative;width:77cqw;aspect-ratio:1;display:grid;place-items:center;cursor:grab;touch-action:none}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke-width:1.05;transition:transform .22s ease-out}
+.wheel button{position:relative;font-size:7.8cqw;font-weight:700;min-height:18cqw}
+.stepper{display:flex;align-items:center;margin:4cqw 0 18cqw;gap:6cqw;font-size:4.6cqw;letter-spacing:.05em}
+.stepper button{font:400 9cqw/1 Arial;width:14cqw;height:14cqw;background:var(--faint);border-radius:50%}
+.verbName{font-size:11cqw;letter-spacing:-.04em;font-weight:700;margin-bottom:5cqw}
+.verbName small{display:inline;font-size:5cqw}
+.tenses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:87cqw;gap:0 1cqw}
+.tenses select{width:100%;color:inherit;background:var(--faint);border:0;border-radius:7cqw;font:600 4cqw var(--ui);padding:2cqw .75cqw 2cqw 1cqw}
+.tenses small{grid-column:1/-1;font:400 3.9cqw/1.2 system-ui;margin-top:3cqw}
+.tenses button{font:550 4.2cqw/1.2 Arial;letter-spacing:-.04em;min-height:7.8cqw}
+
+#lesson input{width:100%;border:.35cqw solid #fff4;border-radius:9cqw;background:#ffffff18;padding:3.4cqw 5cqw;font:inherit;color:white;user-select:text;-webkit-user-select:text}
+#lesson input::placeholder{color:#ddd}
+.skyWords,.searchList{position:relative;width:100%;height:104cqw;margin-top:6cqw}
+.skyWords svg{width:100%;height:100%;stroke:#ffffff55;stroke-width:.4}
+.skyWords button{position:absolute;transform:translate(-50%,-30%);flex-direction:column;gap:1cqw;text-shadow:0 0 1.5cqw black;padding:1.5cqw}
+.skyWords button:before{content:"";width:2cqw;aspect-ratio:1;border-radius:50%;background:currentColor;box-shadow:0 0 3cqw currentColor}
+.skyWords .lit{color:#ffdc74}
+.searchList,.paper{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.wordRow{justify-content:space-between;text-align:left;border-bottom:.3cqw solid #8884;gap:3cqw}
+.wordRow span{font-size:4.4cqw;color:var(--dim);text-align:right}
+#drawer{position:absolute;inset:0;background:#0006;backdrop-filter:blur(1cqw);-webkit-backdrop-filter:blur(1cqw)}
+.paper{position:absolute;inset:auto 0 0;max-height:88%;min-height:64%;padding:18cqw 6cqw 10cqw;border-radius:10cqw 10cqw 0 0;background:var(--paper)}
+.paper button[data-act=close]{position:absolute;right:5cqw;top:4cqw;height:12cqw;width:12cqw;border-radius:50%;background:var(--faint)}
+.paper h3{margin:0 auto 4cqw}
+.paper .pill{margin-top:9cqw}
+
+.night .pill:hover{background:#eee}
+@media(max-aspect-ratio:1/1){
+ #handset{width:min(75vw,30.5svh)}
+ .station .copy.intro,.station .copy:not(.intro),.station .copy.right:not(.intro){width:100%;left:50%;top:15.5%;padding:0}
+ .station .copy.intro{--wordmark:min(56vw,27svh);top:14%}
+ .station h2{font-size:min(9vw,4.6svh);margin:0}
+ .hint,.motto{font-size:clamp(13px,1.85svh,20px);margin-top:.9svh}
+ .station .intro .get,.station .intro .note{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;margin:0}
+ .station .intro .get{top:calc(50% + 65svh);height:clamp(36px,5.5svh,53px);font-size:clamp(14px,1.85svh,18px)}
+ .station .intro .note{top:calc(50% + 65.7svh + clamp(36px,5.5svh,53px));font-size:clamp(10px,1.45svh,14px)}
+ header{top:max(1.2svh,env(safe-area-inset-top));min-height:40px}
+ footer{bottom:max(.75svh,env(safe-area-inset-bottom));height:44px}
+ .track{right:1vw}
+}
+@media(max-height:590px) and (min-aspect-ratio:1/1){
+ header{top:1svh;min-height:36px}footer{bottom:1svh;height:36px}
+ #handset{width:34svh}
+ .station .intro .get{margin-top:4svh;height:40px}
+ .station h2{font-size:6svh}
+ .hint,.motto{font-size:15px}
+ #chapters a{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .paper{animation:sheetIn .32s cubic-bezier(.2,.75,.2,1)}
+ html:not(.still) #lesson>*:not(.pill){animation:lessonIn .28s ease-out}
+ html:not(.still) .bezel{animation:pickup 1.05s cubic-bezier(.16,.78,.23,1)}
+ @keyframes sheetIn{from{transform:translateY(65%);opacity:.45}}
+ @keyframes lessonIn{from{opacity:.1;transform:translateY(2cqw)}}
+ @keyframes pickup{from{transform:translateY(14%) scale(1.43) rotate(5deg)}}
+}
+.still .wheel svg{transition:none}
+
+.sentence button{min-height:8cqw}
+#handset .sentence button{position:relative}
+#handset .sentence button:after{content:"";position:absolute;inset:-1.6cqw -.4cqw}
+#handset .sentence button:active{transform:none;color:#888}
+#handset .paper .face b{font-size:13cqw!important}
+.display .wordRow b{overflow-wrap:anywhere}
+@media(max-aspect-ratio:1/1){
+ .display{font-size:5.8cqw}
+ .display small{font-size:5.6cqw}
+ .tenses small{font-size:4.6cqw}
+ .sentence p{font-size:6.5cqw}
+ .tenses button{font-size:4.45cqw}
+ .tabs button{font-size:4.4cqw}
+}
+@media(max-height:680px) and (max-aspect-ratio:1/1){
+ .station .intro .get{height:36px}
+ .station .intro .note{top:calc(50% + 65.3svh + 36px)}
+ footer{bottom:0;height:38px}
+}
+#response{width:100%;left:0;bottom:0;padding-bottom:10cqw;pointer-events:none}
+#response .pill{pointer-events:auto}
+#lesson .question .correct{transition:background .22s}

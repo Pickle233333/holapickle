@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090a">
 <title>HolaPickle · 西班牙语</title>
-<meta name="description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写复习、动词变位和离线字典。">
+<meta name="description" content="用 HolaPickle 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
 <meta property="og:title" content="HolaPickle · 西班牙语学习">
-<meta property="og:description" content="用 HolaPickle 学西班牙语。单词推送、释义温习、听写复习、动词变位和离线字典。">
+<meta property="og:description" content="用 HolaPickle 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
 <meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg?v=onesun1">
 <meta property="og:url" content="https://pickle233333.github.io/holapickle/official/">
 <link rel="icon" href="assets/sun.svg">
 <link rel="preload" href="assets/logo.svg" as="image">
-<link rel="stylesheet" href="journey.css?v=sky6">
+<link rel="stylesheet" href="journey.css?v=pocket1">
 <script>try{if(localStorage.getItem('hpSkyNight')==='0')document.documentElement.classList.add('dawn')}catch{}</script>
-<script src="journey.js?v=sky6" defer></script>
+<link rel="stylesheet" href="pocket.css?v=pocket1">
+<script src="lexicon.js?v=pocket1" defer></script>
+<script src="pocket.js?v=pocket1" defer></script>
+<script src="journey.js?v=pocket1" defer></script>
 </head>
 <body>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -34,7 +37,7 @@
 <header>
  <a id="homeLink" aria-label="返回首页" href="#home"><img src="assets/logo.svg" alt="HolaPickle"></a>
  <nav aria-label="功能导航" id="chapters">
- <a href="#study">单词推送</a><a href="#review">释义温习</a><a href="#listen">听写复习</a><a href="#verb">动词变位</a><a href="#sky">星空字典</a>
+ <a href="#study">点词速查</a><a href="#review">释义温习</a><a href="#listen">听写复习</a><a href="#verb">动词变位</a><a href="#sky">星空字典</a>
  </nav>
  <div class="settings">
   <button id="theme" aria-label="切换到深色模式"><svg><use href="#day"/></svg></button>
@@ -45,38 +48,34 @@
  <section id="home">
   <div class="station"><div class="copy intro">
    <h1 class="logo"><img src="assets/logo.svg" alt="HolaPickle" fetchpriority="high"></h1>
+   <p class="motto">有空，就学一个。</p>
    <a class="get" href="https://github.com/Pickle233333/holapickle/releases/download/v10.28.5/HolaPickle-10.28.5.apk"><svg><use href="#download"/></svg>下载 Android 版</a>
    <p class="note">v10.28.5 <span>·</span> iOS 敬请期待</p>
   </div></div>
  </section>
  <section id="study">
   <div class="station"><div class="copy left" inert>
-   <h2>单词推送</h2>
-   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+   <h2>点词速查</h2><p class="hint">点一下 <button data-lookup="vemos" lang="es">vemos</button></p>
   </div></div>
  </section>
  <section id="review">
   <div class="station"><div class="copy right" inert>
-   <h2>释义温习</h2>
-   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+   <h2>释义温习</h2><p class="hint">还记得吗？</p>
   </div></div>
  </section>
  <section id="listen">
   <div class="station"><div class="copy left" inert>
-   <h2>听写复习</h2>
-   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+   <h2>听写复习</h2><p class="hint">拨动圆环 · 静音演示</p>
   </div></div>
  </section>
  <section id="verb">
   <div class="station"><div class="copy right" inert>
-   <h2>动词变位</h2>
-   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+   <h2>动词变位</h2><p class="hint">轻点时态，换一列。</p>
   </div></div>
  </section>
  <section id="sky">
   <div class="station"><div class="copy left" inert>
-   <h2>星空字典</h2>
-   <button class="peek" aria-haspopup="dialog">试一试 <svg><use href="#up"/></svg></button>
+   <h2>星空字典</h2><p class="hint">点亮一颗星。</p>
   </div></div>
  </section>
 </main>
@@ -86,10 +85,24 @@
  <a id="explore" href="#study"><span>向下探索</span><svg><use href="#up"/></svg></a>
  <button id="motion" aria-label="暂停动画"><svg><use href="#pause"/></svg></button>
 </footer>
-<dialog aria-labelledby="title" id="trial">
- <div class="dialogbar"><h2 id="title"></h2><button id="cross" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
- <div id="panel"></div>
- <details id="source"><summary>发音来源</summary><div id="attribution"></div></details>
-</dialog>
+<aside id="stagePhone" aria-label="HolaPickle 互动体验">
+ <div id="handset">
+  <div class="bezel"><div class="display">
+   <div class="status" aria-hidden="true"><strong>9:41</strong><i class="island"></i>
+   <svg viewBox="0 0 58 14"><path fill="currentColor" stroke="none" d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10z"/><path d="M18 5q7-6 14 0m-12 3q5-5 10 0m-7 2q2-2 4 0m-2 2h.1" stroke-width="1.8"/><rect x="36" y="2.4" width="19" height="9.5" rx="2" stroke-width=".8"/><rect x="38" y="4.2" width="15" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M57 6v2"/></svg></div>
+   <div class="appbar"><button data-page="0" aria-label="返回单词"><img src="assets/logo.svg" alt="HolaPickle"></button>
+    <button id="mine" aria-label="我的词本"><svg viewBox="0 0 24 24"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg></button>
+   </div>
+   <div id="lesson"></div>
+   <div class="tabs">
+    <button data-page="0"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M6 3h12M8 11h8m-8 4h4"/></svg>学词</button>
+    <button data-page="2"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2"/></svg>温习</button>
+    <button data-page="5"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-6-2-10 1v15"/></svg>字典</button>
+   </div>
+   <div class="homebar"></div>
+   <div id="drawer" hidden></div>
+  </div></div>
+ </div>
+</aside>
 </body>
 </html>

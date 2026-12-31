@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const root=document.documentElement,sections=all('main section'),cards=all('.copy'),topLinks=all('#chapters a')
 const scene=$('.universe')
 const track=$('.track'),counter=$('.counter'),index=counter.querySelector('b'),jump=$('#explore'),browse=$('#browse'),bar=$('header')
-const dialog=$('dialog'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=t=>Math.min(1,Math.max(0,t)),ease=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,t)=>a+(b-a)*t
 let stops=[],W,H,step,mobile,current=-1,ticket=0,still=motion.matches
 function icon(el,id){el.querySelector('use').setAttribute('href','#'+id)}
@@ -60,51 +60,23 @@ function navigate(i){
  if(still||camera===null||distance<.04){
   flight=null;scrollTo(0,stops[i]);update();return
  }
- flight={from:camera,to:i,start:performance.now(),duration:Math.min(2800,1400*Math.sqrt(distance))}
+ flight={from:camera,to:i,start:performance.now(),duration:Math.min(1180,770*Math.sqrt(distance))}
  update()
 }
 all('a[href^="#"]').forEach(el=>el.addEventListener('click',e=>{
  const i=sections.findIndex(s=>'#'+s.id===el.hash)
  if(i<0||e.ctrlKey||e.metaKey||e.shiftKey)return
- e.preventDefault();if(dialog.open)dialog.close();menu(false);navigate(i)
+ e.preventDefault();menu(false);navigate(i)
 }))
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
+ if(e.target.closest('select,input,textarea')||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
  const direction={ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1}[e.key]
  if(direction){e.preventDefault();if(!e.repeat)navigate(current+direction)}
  else if(['Home','End',' '].includes(e.key))takeover()
 })
-// Keep the lessons off the critical path of the sky.
-let tutor
-async function tryLesson(chapter){
- if(dialog.open)return
- takeover()
- $('#title').textContent=chapter.querySelector('h2').textContent
- const panel=$('#panel')
- panel.textContent='…'
- dialog.showModal()
- try{
-  tutor??=await import('./trial.js?v=sky6')
-  if(dialog.open)tutor.start(chapter.id)
- }catch(err){
-  panel.textContent='暂时无法加载，请稍后重试。'
-  console.error(err)
- }
-}
-for(const button of all('.peek')){
- const chapter=button.closest('section')
- button.setAttribute('aria-label','体验'+chapter.querySelector('h2').textContent)
- button.onclick=()=>tryLesson(chapter)
-}
-dialog.addEventListener('close',()=>{
- tutor?.stop()
- $('#source').open=false
-})
-$('#cross').onclick=()=>dialog.close()
-dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
 function chapter(i){
  if(current===i)return
- current=i;root.classList.toggle('home',i===0)
+ pocket.open(i);current=i;root.classList.toggle('home',i===0)
  index.textContent='0'+i
  for(const [j,el] of [...dots,...topLinks].entries()){
   if((j<6?j:j-5)===i)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current')
@@ -263,8 +235,8 @@ function solarOrigin(p){
  const radius=Math.min(mobile?W*.026:H*.0178,22)
  const distance=1+.51*p
  const floor=Math.min(radius*.49,mobile?3.3:4.35)
- const x=.5-.38*(1-Math.exp(-.81*p))
- const y=.306-(mobile ? .117:.104)*(1-Math.exp(-.91*p))
+ const x=mix(mobile?.165:.494,.105,1-Math.exp(-.81*p))
+ const y=mix(mobile?.34:.254,.17,1-Math.exp(-.91*p))
  return {x:W*x,y:H*y,r:floor+(radius-floor)/distance,s:.025+.975/(1+8*p*p),q:-p}
 }
 function project(i,p){
@@ -347,7 +319,7 @@ function planet(i,body,origin){
  const {x,y,q}=body,range=Math.abs(q)
  if(range>=1.4)return
  const world=worlds[i]
- const base=Math.min(mobile?W*.16:W*.108,mobile?H*.106:H*.148,170)
+ const base=Math.min(mobile?W*.063:W*.053,mobile?H*.042:H*.078,94)
  const r=base*world.scale/(1+11*q*q)**1.25
  const alpha=1-ease((range-.8)/.6)
  if(r<1){dot(x,y,r,alpha*.79);return}
@@ -380,7 +352,7 @@ function starField(i,star){
  const home=i===0,spread=Math.sqrt(s),strength=fade*(.20+.80*spread)
  const width=mobile?Math.min(W*.98,H*.646):home?Math.min(W*.963,H*1.79):Math.min(W*.599,H*1.025)
  const height=mobile?width*.99:home?H*.901:width*.854
- const cy=home?y+(mobile?0:H*.184)*s:y
+ const cy=home?y+H*(mobile?.155:.22)*s:y
  const size=Math.min(width/(mobile?491:home?890:642),height/543,1.8)
  const angle=(home?q*.68/(1-q*.56):q*(i%2?-.78:.68))+.036*Math.sin(now*.18+i*5)+(home?0:[0,-.178,.141,-.051,.246,-.112][i])
  const cos=Math.cos(angle),sin=Math.sin(angle)
@@ -511,9 +483,15 @@ function fly(p,i,opacity){
  }
  const origin=solarOrigin(p)
  const first=Math.max(1,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
- starField(0,origin)
+ starField(0,{...origin,x:mix(origin.x,W*.5,origin.s)})
  for(let j=first;j<=last;j++)starField(j,project(j,p))
- for(let j=first;j<=last;j++)planet(j,project(j,p),origin)
+ for(let j=first;j<=last;j++){
+  const body=project(j,p)
+  const dist=1-ease(Math.abs(body.q))
+  body.x+=dist*(mobile?W*.36:W*.146)*(j%2?1:-1)
+  body.y-=dist*H*(mobile?.02:.176)
+  planet(j,body,origin)
+ }
  transit(p)
  clearType(i,opacity)
  sun(origin.x,origin.y,origin.r)
@@ -523,7 +501,7 @@ function fly(p,i,opacity){
 let camera=null,lastFrame=0,idle=0,shown=-1,wake=0
 function paint(time=performance.now()){
  ticket=0
- if(document.hidden||dialog.open||press?.start)return
+ if(document.hidden||press?.start)return
  const actual=clamp(scrollY/(step*5))*5
  const target=still?Math.round(actual):actual
  const delta=Math.min(40,Math.max(1,time-lastFrame))
@@ -555,13 +533,14 @@ function paint(time=performance.now()){
   chapter(n)
  }
  if(before!==camera||shown!==alpha||!cards[n].style.opacity){
+  pocket.pose(p,still,W,H)
   shown=alpha
   cards[n].style.opacity=alpha.toFixed(4)
   cards[n].style.pointerEvents=alpha<.12?'none':''
   counter.style.setProperty('--pos',((p+1)/6).toFixed(3))
  }
  fly(p,n,alpha)
- if(!ticket&&!still&&!document.hidden&&!dialog.open&&!press?.start)idle=setTimeout(update,39)
+ if(!ticket&&!still&&!document.hidden&&!press?.start)idle=setTimeout(update,39)
 }
 function update(){
  clearTimeout(idle)
@@ -569,7 +548,7 @@ function update(){
 }
 function size(){
  if(innerWidth!==W)takeover()
- W=innerWidth;step=sections[0].offsetHeight;H=innerHeight;mobile=matchMedia('(max-aspect-ratio:1/1)').matches
+ shown=-1;W=innerWidth;step=sections[0].offsetHeight;H=innerHeight;mobile=matchMedia('(max-aspect-ratio:1/1)').matches
  stops=sections.map(el=>el.offsetTop)
  unit=Math.min(1.28,Math.max(.76,Math.min(W/860,H/770)))
  const scale=Math.min(devicePixelRatio||1,2,1872/Math.max(W,H))
@@ -578,8 +557,8 @@ function size(){
  clearings=cards.map((el,i)=>{
   const title=el.querySelector(i?'h2':'h1').getBoundingClientRect()
   const b=el.getBoundingClientRect(),w=i?Math.min(title.width,mobile?340:W*.315):title.width
-  return {cx:i&&!mobile?title.left+w*.426:W/2,cy:(title.top+b.bottom)*.5,
-   rx:i?w*.97:Math.max(w*.887,230),ry:Math.max((b.bottom-title.top)*.983,118)}
+  return {cx:mobile?W/2:title.left+title.width/2,cy:(title.top+b.bottom)*.5,
+   rx:Math.max(175,w*.84),ry:Math.max((b.bottom-title.top)*.85,93)}
  })
  update()
 }
@@ -588,7 +567,7 @@ window.addEventListener('resize',size,{passive:true})
 window.addEventListener('pageshow',size)
 window.addEventListener('load',size)
 document.addEventListener('visibilitychange',update)
-dialog.addEventListener('close',update)
+
 
 const layer=$('#burst'),pen=layer.getContext('2d')
 const points=[]
@@ -632,7 +611,7 @@ function draw(t){
  if(progress===1&&!press.fire)cancelAnimationFrame(animation)
 }
 window.addEventListener('pointerdown',e=>{
- if(dialog.open||!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,dialog')){cancelPress();return}
+ if(!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,#stagePhone')){cancelPress();return}
  cancelPress()
  press={x:e.clientX,y:e.clientY,id:e.pointerId,start:0,fire:0}
  if(still)return
@@ -653,16 +632,7 @@ window.addEventListener('pointerdown',e=>{
 window.addEventListener('pointermove',e=>{if(press&&!press.fire&&Math.hypot(press.x-e.clientX,press.y-e.clientY)>11)cancelPress()},{passive:true})
 window.addEventListener('pointerup',e=>{
  if(!press||press.fire||e.pointerId!==press.id)return
- if(!press.start){
-  const tap=Math.hypot(e.clientX-press.x,e.clientY-press.y)<9
-  cancelPress()
-  if(tap&&current>0&&Math.abs(camera-current)<.21){
-   const body=project(current,camera)
-   const hit=Math.min(mobile?W*.16:W*.108,mobile?H*.106:H*.148,170)*worlds[current].scale
-   if(Math.hypot(e.clientX-body.x,e.clientY-body.y)<hit+12)tryLesson(sections[current])
-  }
-  return
- }
+ if(!press.start){cancelPress();return}
  press.fire=performance.now();press.power=ease((press.fire-press.start)/1150)
  cancelAnimationFrame(animation)
  if(press.power<.012)end()
