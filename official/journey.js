@@ -481,6 +481,9 @@ function fly(p,i,opacity){
    dot(W*d.x,H*(.70+.25*d.y)+Math.sin(now*.25+j)*2,d.s*.62,fade*d.a*.82)
   }
  }
+ cover(p,now,W,H,still,light)
+ if(p<.08)return
+ sky.save();sky.globalAlpha=1
  const origin=solarOrigin(p)
  const first=Math.max(1,Math.floor(p)-1),last=Math.min(5,Math.ceil(p)+1)
  starField(0,{...origin,x:mix(origin.x,W*.5,origin.s)})
@@ -494,7 +497,9 @@ function fly(p,i,opacity){
  }
  transit(p)
  clearType(i,opacity)
- sun(origin.x,origin.y,origin.r)
+ sky.restore()
+ if(p<.94){sky.globalAlpha=1-ease((p-.10)/.8);sky.fillStyle=air;sky.fillRect(0,0,W,H);sky.globalAlpha=1}
+ if(p>=.94)sun(origin.x,origin.y,origin.r)
  sky.globalAlpha=1
 }
 
@@ -611,7 +616,7 @@ function draw(t){
  if(progress===1&&!press.fire)cancelAnimationFrame(animation)
 }
 window.addEventListener('pointerdown',e=>{
- if(!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,#stagePhone')){cancelPress();return}
+ if(current===0||!sky||!pen||e.button||!e.isPrimary||e.target.closest('a,button,nav,header,footer,#stagePhone')){cancelPress();return}
  cancelPress()
  press={x:e.clientX,y:e.clientY,id:e.pointerId,start:0,fire:0}
  if(still)return

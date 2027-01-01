@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090a">
-<title>HolaPickle · 西班牙语</title>
-<meta name="description" content="用 HolaPickle 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
-<meta property="og:title" content="HolaPickle · 西班牙语学习">
-<meta property="og:description" content="用 HolaPickle 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
-<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/cover.jpg?v=onesun1">
+<title>Palab · 西班牙语</title>
+<meta name="description" content="用 Palab 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
+<meta property="og:title" content="Palab · 西班牙语学习">
+<meta property="og:description" content="用 Palab 学西班牙语。点词速查、释义温习、听写复习、动词变位和离线字典。">
+<meta property="og:image" content="https://pickle233333.github.io/holapickle/official/assets/palab-cover.png">
 <meta property="og:url" content="https://pickle233333.github.io/holapickle/official/">
 <link rel="icon" href="assets/sun.svg">
-<link rel="preload" href="assets/logo.svg" as="image">
-<link rel="stylesheet" href="journey.css?v=pocket1">
+<link rel="preload" href="assets/palab.svg" as="image">
+<link rel="stylesheet" href="journey.css?v=stellar2">
 <script>try{if(localStorage.getItem('hpSkyNight')==='0')document.documentElement.classList.add('dawn')}catch{}</script>
-<link rel="stylesheet" href="pocket.css?v=pocket1">
-<script src="lexicon.js?v=pocket1" defer></script>
-<script src="pocket.js?v=pocket1" defer></script>
-<script src="journey.js?v=pocket1" defer></script>
+<link rel="stylesheet" href="pocket.css?v=stellar2">
+<script src="lexicon.js?v=stellar2" defer></script>
+<script src="pocket.js?v=stellar2" defer></script>
+<script src="solar.js?v=stellar2" defer></script>
+<script src="journey.js?v=stellar2" defer></script>
+<link rel="stylesheet" href="stellar.css?v=stellar2">
 </head>
 <body>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,7 +37,7 @@
 </div>
 <canvas id="burst" aria-hidden="true" hidden></canvas>
 <header>
- <a id="homeLink" aria-label="返回首页" href="#home"><img src="assets/logo.svg" alt="HolaPickle"></a>
+ <a id="homeLink" aria-label="返回首页" href="#home"><img src="assets/palab.svg" alt="Palab"></a>
  <nav aria-label="功能导航" id="chapters">
  <a href="#study">点词速查</a><a href="#review">释义温习</a><a href="#listen">听写复习</a><a href="#verb">动词变位</a><a href="#sky">星空字典</a>
  </nav>
@@ -47,10 +49,18 @@
 <main>
  <section id="home">
   <div class="station"><div class="copy intro">
-   <h1 class="logo"><img src="assets/logo.svg" alt="HolaPickle" fetchpriority="high"></h1>
+   <h1 id="mast" aria-label="Palab"><svg viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor"/><stop offset=".64" stop-color="currentColor" stop-opacity=".76"/><stop offset="1" stop-color="currentColor" stop-opacity=".15"/></linearGradient>
+    <path id="A" fill-rule="evenodd" d="M0 360 40 0H162L202 360H124L120 292H82L77 360ZM86 229H116L101 60Z"/></defs>
+    <g fill="url(#silver)" fill-rule="evenodd">
+    <path d="M0 360V0H92Q181 0 181 83V143Q181 221 95 221H78V360ZM78 163H86Q105 163 105 143V79Q105 58 86 58H78Z"/>
+    <use href="#A" x="176"/><path d="M390 0H470V291H545V360H390Z" transform="translate(-29) scale(1.10 1)"/>
+    <use href="#A" x="583"/>
+    <path d="M805 0H905Q995 0 995 80V111Q995 160 953 174Q1000 184 1000 243V277Q1000 360 908 360H805ZM885 58V145H894Q916 145 916 123V80Q916 58 894 58ZM885 202V302H895Q920 302 920 278V227Q920 202 895 202Z"/>
+    </g></svg></h1>
    <p class="motto">有空，就学一个。</p>
    <a class="get" href="https://github.com/Pickle233333/holapickle/releases/download/v10.28.5/HolaPickle-10.28.5.apk"><svg><use href="#download"/></svg>下载 Android 版</a>
-   <p class="note">v10.28.5 <span>·</span> iOS 敬请期待</p>
+   <p class="note">HolaPickle v10.28.5 <span>·</span> iOS 敬请期待</p>
   </div></div>
  </section>
  <section id="study">
@@ -65,7 +75,7 @@
  </section>
  <section id="listen">
   <div class="station"><div class="copy left" inert>
-   <h2>听写复习</h2><p class="hint">拨动圆环 · 静音演示</p>
+   <h2>听写复习</h2><p class="hint">拖动星环，换个词。</p>
   </div></div>
  </section>
  <section id="verb">
@@ -85,12 +95,13 @@
  <a id="explore" href="#study"><span>向下探索</span><svg><use href="#up"/></svg></a>
  <button id="motion" aria-label="暂停动画"><svg><use href="#pause"/></svg></button>
 </footer>
-<aside id="stagePhone" aria-label="HolaPickle 互动体验">
+<canvas id="solar" aria-hidden="true"></canvas>
+<aside id="stagePhone" aria-label="Palab 互动体验">
  <div id="handset">
   <div class="bezel"><div class="display">
    <div class="status" aria-hidden="true"><strong>9:41</strong><i class="island"></i>
    <svg viewBox="0 0 58 14"><path fill="currentColor" stroke="none" d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10z"/><path d="M18 5q7-6 14 0m-12 3q5-5 10 0m-7 2q2-2 4 0m-2 2h.1" stroke-width="1.8"/><rect x="36" y="2.4" width="19" height="9.5" rx="2" stroke-width=".8"/><rect x="38" y="4.2" width="15" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M57 6v2"/></svg></div>
-   <div class="appbar"><button data-page="0" aria-label="返回单词"><img src="assets/logo.svg" alt="HolaPickle"></button>
+   <div class="appbar"><button data-page="0" aria-label="返回单词"><img src="assets/palab.svg" alt="Palab"></button>
     <button id="mine" aria-label="我的词本"><svg viewBox="0 0 24 24"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg></button>
    </div>
    <div id="lesson"></div>

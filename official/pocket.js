@@ -62,45 +62,114 @@ function exercise(){
  options.unshift(...options.splice(3-(answer+1)%3))
  return '<div class="question">'+face(deck[answer])+options.map(n=>'<button data-choice="'+n+'">'+words.get(deck[n])[3]+'</button>').join('')+'</div><div id="response" aria-live="polite"></div>'
 }
-const ticks=Array.from({length:108},(_,i)=>{
- const a=i*Math.PI/54, y=13+8*Math.cos(5*a+.4)*Math.sin(3*a)+3*Math.sin(40*a)
- return '<path d="M50 3v'+y.toFixed(1)+'" transform="rotate('+(i*360/108)+' 50 50)" opacity="'+(.58+.4*Math.sin(a+.4)).toFixed(2)+'"/>'
-}).join('')
 const track=['luna','sol','mar','casa','flor','limón','bosque','montaña']
+const wave=i=>'<svg viewBox="0 0 144 42" aria-hidden="true">'+Array.from({length:31},(_,j)=>{
+ const h=1+Math.sin(j*Math.PI/30)**.55*(5+12*Math.cos(i+j*.42)**2)
+ return '<path style="animation-delay:-'+(j*.061)+'s" d="M'+(j*4.5+4)+' '+(21-h)+'v'+h*2+'"/>'
+}).join('')+'</svg>'
+const station=$('#stagePhone')
+function halo(front){
+ const div=document.createElement('div')
+ div.className='halo '+(front?'front':'back')
+ div.setAttribute('aria-hidden','true')
+ div.hidden=true
+ const curve='M-285 0A285 81 0 0 '+(front?0:1)+' 285 0'
+ div.innerHTML='<svg viewBox="-300 -120 600 240" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><g transform="rotate(-10)"><path class="band" d="'+curve+'"/>'+Array.from({length:16},(_,j)=>'<path class="bar" d="'+Array.from({length:13},(_,i)=>{let r=2+(4+6*Math.cos(i*.71+j)**2)*Math.sin(i*Math.PI/12);return 'M'+(i-6)*5+' '+(-r)+'v'+(2*r)}).join('')+'"/>').join('')+'<path class="grip" d="'+curve+'"/></g></svg>'
+ station.append(div)
+ return {div,bars:[...div.querySelectorAll('.bar')]}
+}
+const front=halo(true),back=halo(false)
+let audioIndex=0,spin=0,running=0,dialDrag=null,audioHint='',utter
+const number=()=>((turn%8)+8)%8
 function wheel(){
- return '<div class="wheel" role="group" aria-label="拨动听写圆环"><svg viewBox="0 0 100 100" aria-hidden="true">'+ticks+'</svg><button data-act="answer"></button></div><div class="stepper"><button aria-label="上一词" data-act="prev">‹</button><span></span><button aria-label="下一词" data-act="forward">›</button></div>'+action('answer','揭晓答案')
+ return '<div class="earCap">盲听</div><div class="strip">'+wave(0)+wave(1)+'<button data-act="listen" aria-label="听西语发音"></button>'+wave(3)+wave(4)+'</div><div class="earStep" aria-live="polite"></div><div class="stepper"><button aria-label="上一词" data-act="prev">‹</button><button class="dotstrip" aria-label="拖动切换听写词" style="width:31cqw;background:none">'+('<i></i>'.repeat(8))+'</button><button aria-label="下一词" data-act="forward">›</button></div>'+action('answer','揭晓答案')
+}
+function frame(ts){
+ running=0
+ if(page!==3||document.hidden)return
+ const stop=document.documentElement.classList.contains('still')
+ const dt=Math.min(50,Math.max(0,ts-audioIndex));audioIndex=ts
+ if(!stop&&!dialDrag)spin+=dt*.00028
+ let angle=spin-turn*Math.PI/8
+ for(let i=0;i<16;i++){
+  let a=i*Math.PI/8+angle,k=Math.cos(a),j=k>=0?front:back,bar=j.bars[i],other=(k>=0?back:front).bars[i]
+  if(other.style.display!=='none')other.style.display='none'
+  if(bar.style.display)bar.style.display=''
+  const x=285*Math.sin(a),y=81*k,scale=.61+.33*k
+  bar.setAttribute('transform','translate('+x+' '+y+') rotate('+(-16*Math.sin(a))+') scale('+scale+')')
+  const key=k>.964?'bar gold':'bar'
+  if(bar.getAttribute('class')!==key)bar.setAttribute('class',key)
+  bar.style.opacity=.7+.3*k
+ }
+ if(!stop)running=requestAnimationFrame(frame)
+}
+function tick(){if(!running&&page===3)running=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',tick)
+new MutationObserver(tick).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
+function silent(){
+ if(utter){speechSynthesis.cancel();utter=null}
+ $('.strip button')?.classList.remove('playing')
 }
 function rotate(step){
- turn+=step
- const n=(turn%track.length+track.length)%track.length
- const word=track[n]
- $('.wheel svg').style.transform='rotate('+(-45*turn)+'deg)'
- $('.wheel button').textContent=words.get(word)[3].split('，')[0]
- $('.stepper span').textContent=(n+1)+' / '+track.length
+ silent();turn+=step
+ const n=number()
+ $('.strip button').innerHTML=wave(n)
+ $('.strip button').setAttribute('aria-label','听西语发音')
+ $('.earStep').textContent=(n+1)+' / '+track.length
+ document.querySelectorAll('.dotstrip i').forEach((b,i)=>b.classList.toggle('on',i===n))
  $('.pill').textContent='揭晓答案'
  $('.pill').dataset.act='answer'
+ tick()
 }
-let gesture=null
-phone.addEventListener('pointerdown',e=>{
- const dial=e.target.closest('.wheel')
- if(!dial||!e.isPrimary||e.button)return
- const bounds=dial.getBoundingClientRect()
- gesture={cx:bounds.x+bounds.width/2,cy:bounds.y+bounds.height/2,id:e.pointerId,dial,start:turn}
- const g=gesture
- g.origin=Math.atan2(e.clientY-g.cy,e.clientX-g.cx)
- if(!e.target.closest('button'))dial.setPointerCapture(e.pointerId)
+function speak(){
+ silent()
+ const synth=window.speechSynthesis,voice=synth?.getVoices().find(v=>v.localService&&/^es[-_]/i.test(v.lang))
+ if(!voice){answer();$('.earStep').textContent='无本地语音';return}
+ utter=new SpeechSynthesisUtterance(track[number()]);utter.lang=voice.lang;utter.voice=voice;utter.rate=.88
+ $('.strip button').classList.add('playing')
+ utter.onend=utter.onerror=e=>{if(e.target===utter){utter=null;$('.strip button')?.classList.remove('playing')}}
+ synth.speak(utter)
+}
+function answer(){
+ silent()
+ const word=track[number()]
+ $('.strip button').innerHTML='<b>'+word+'</b><small>'+words.get(word)[3].split('，')[0]+'</small>'
+ $('.pill').dataset.act='forward'
+ $('.pill').textContent='下一题'
+}
+let dragged=false
+station.addEventListener('pointerdown',e=>{
+ if(page!==3||e.button||!e.isPrimary||!drawer.hidden)return
+ const dial=e.target.closest('.halo,.strip,.dotstrip')
+ if(!dial)return
+ const v=dial.matches('.strip'),dot=dial.matches('.dotstrip')
+ dialDrag={id:e.pointerId,turn,x:e.clientX,y:e.clientY,v,dot,dial,step:Math.max(15,dial.clientWidth/(dot?8:v?5:11)),initial:spin}
+ dragged=false
+ if(!v)dial.setPointerCapture(e.pointerId)
 })
-phone.addEventListener('pointermove',e=>{
- const g=gesture
- if(!g||g.id!==e.pointerId||page!==3||!g.dial.hasPointerCapture(g.id))return
- const angle=Math.atan2(e.clientY-g.cy,e.clientX-g.cx)
- let diff=angle-g.origin
- if(Math.abs(diff)>Math.PI)diff-=Math.sign(diff)*Math.PI*2
- g.origin=angle
- g.start-=diff*4/Math.PI
- if(Math.round(g.start)!==turn)rotate(Math.round(g.start)-turn)
+station.addEventListener('pointermove',e=>{
+ const d=dialDrag
+ if(!d||d.id!==e.pointerId||page!==3)return
+ const delta=(d.v?d.y-e.clientY:d.dot?e.clientX-d.x:d.x-e.clientX)
+ if(!dragged&&Math.abs(delta)<5)return
+ dragged=true
+ d.dial.setPointerCapture(e.pointerId)
+ const f=delta/d.step,n=Math.round(f)
+ spin=d.initial-(f-n)*Math.PI/8
+ if(turn!==d.turn+n)rotate(d.turn+n-turn)
+ tick()
 })
-for(const type of ['pointercancel','pointerup'])phone.addEventListener(type,()=>gesture=null)
+for(const type of ['pointercancel','pointerup','lostpointercapture'])station.addEventListener(type,e=>{
+ const d=dialDrag
+ if(!d||d.id!==e.pointerId)return
+ dialDrag=null
+ if(!dragged&&type==='pointerup'&&d.dot){
+  const r=d.dial.getBoundingClientRect()
+  rotate(Math.max(0,Math.min(7,Math.floor((e.clientX-r.left)*8/r.width)))-number())
+ }
+ spin=d.initial
+ tick()
+})
 function compare(){
  let rows='<div class="verbName">hablar <small>说话</small></div><div class="tenses">'
  cols.forEach((v,j)=>{
@@ -142,6 +211,7 @@ lesson.addEventListener('input',e=>{
 })
 
 function close(){
+ if(page===3)for(const a of [front,back])a.div.hidden=false
  drawer.hidden=true
  drawer.innerHTML=''
  for(const el of phone.querySelectorAll('.appbar,#lesson,.tabs'))el.inert=false
@@ -155,6 +225,7 @@ function sheet(key){
  '<h3>我的词本</h3>'+(list(saved)||'<p>轻点例句里的词，就能收藏。</p>')
  drawer.innerHTML='<div class="paper" role="dialog" aria-label="'+(key||'我的词本')+'"><button data-act="close" aria-label="关闭"><svg><use href="#close"/></svg></button>'+content+'</div>'
  drawer.dataset.key=key||''
+ for(const a of [front,back])a.div.hidden=true
  drawer.hidden=false
  drawer.querySelector('button').focus({preventScroll:true})
 }
@@ -166,10 +237,13 @@ function render(){
 function open(i){
  if(i===page)return
  if(!drawer.hidden)close()
+ if(page===3)silent()
  page=i
- gesture=null
+ dialDrag=null
+ for(const a of [front,back])a.div.hidden=i!==3
+ if(i===3)window.speechSynthesis?.getVoices()
  if(i===2)quiz=Math.max(0,deck.indexOf(last||deck[position]))
- phone.classList.toggle('night',i===5)
+ phone.classList.toggle('night',i===5||i===3)
  for(const el of phone.querySelectorAll('.tabs button'))el.classList.toggle('active',Number(el.dataset.page)===[0,0,2,2,0,5][i])
  render()
 }
@@ -218,10 +292,9 @@ document.addEventListener('click',e=>{
   case 'again':quiz++;render();break
   case 'prev':rotate(-1);break
   case 'forward':rotate(1);break
-  case 'answer':
-   $('.wheel button').textContent=track[(turn%track.length+track.length)%track.length]
-   $('.pill').dataset.act='forward'
-   $('.pill').textContent='下一题'
+  case 'listen':if(!dragged||e.detail===0)speak();break
+  case 'answer':answer();break
+
  }
 })
 // Keep one handset on stage, and let scroll drive its camera, tilt and framing.
@@ -231,7 +304,18 @@ function pose(p,still,w,h){
  const side=i=>i===2||i===4?29:71
  const x=portrait?50:side(n)+(side(n+1)-side(n))*t
  const first=n===0?1-t:0
- const y=portrait?55.5-5.5*first:51
+ const y=(portrait?55.5:51)+first*100
+ phone.inert=page===0
+ phone.style.visibility=p<.12?'hidden':'visible'
+ if(page===3){
+  const distance=Math.abs(p-3),spread=still?1:Math.max(0,1-distance*2)
+  for(const a of [front,back]){
+   a.div.style.left=x*w/100+'px'
+   a.div.style.top=(y/100-.013)*h+'px'
+   a.div.style.opacity=spread
+   a.div.style.transform='translate(-50%,-50%) scale('+(.38+.62*spread)+')'
+  }
+ }
  const yaw=still?0:-10*first+(n%2?1:-1)*pulse*23
  const z=still?0:4*first-3*pulse
  const k=portrait?1-.15*first+.035*pulse:1+.085*pulse
